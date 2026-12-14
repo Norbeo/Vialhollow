@@ -33,6 +33,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
  <button class="btn" id="mPlay">Jouer</button>
  <button class="btn alt" id="mShopB">L’échoppe <small id="mBadge"></small></button>
  <button class="btn alt" id="mDailyB">Offrande du jour</button>
+ <button class="btn alt" id="mSym">Symboles : <small id="mSymV">non</small></button>
  <div class="mess"><img src="img/ico_ess.png" alt=""><span id="mEss">0</span> essences</div>
 </div>
 <div class="mcol" id="mDiff" style="display:none">
@@ -197,6 +198,7 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 
 <script>
 const CAP=4;
+const SYM=['●','▲','■','◆','★','✚','☾','✿','♥','♣','♠','☀','⬟','✖','⬢','❖'];
 const COLORS=['#c0392b','#e08a2c','#d8c34a','#5aa65a','#2f9c95','#3b78c4','#7a55c7','#c4559a','#e8e0cf','#7b5a3c','#8fd1e8','#9bb23a','#f4a6c8','#223a6a','#3fd0a0','#8c2f5e'];
 const MODES={
  facile:{n:'Apprenti',d:'De 3 à 6 couleurs, sans brume. Pour s’échauffer.',col:l=>Math.min(3+Math.floor((l-1)/3),6),fog:l=>0},
@@ -289,7 +291,7 @@ function render(){
   $('lvl').textContent='Niveau '+save.level;$('essN').textContent=save.ess;
   const b=$('board');b.innerHTML='';b.dataset.skin=save.skin;
   const bw=b.clientWidth-28,bh=b.clientHeight-28;let sc=1,per=6;
-  for(sc=1;sc>=0.45;sc-=0.025){per=Math.max(1,Math.floor((bw+12*sc)/(62*sc)));const rows=Math.ceil(tubes.length/per);if(rows*(166*sc+34*sc+14)<=bh+34*sc)break}
+  for(sc=1.5;sc>=0.45;sc-=0.025){per=Math.max(1,Math.floor((bw+12*sc)/(62*sc)));const rows=Math.ceil(tubes.length/per);if(rows*(166*sc+34*sc+14)<=bh+34*sc)break}
   per=Math.ceil(tubes.length/Math.ceil(tubes.length/per));b.style.setProperty('--s',sc.toFixed(3));let rowEl=null;
   tubes.forEach((t,i)=>{
     if(i%per===0){rowEl=document.createElement('div');rowEl.className='shelf';b.appendChild(rowEl)}
@@ -303,6 +305,7 @@ function render(){
       e.className='cell';e.style.flex='none';e.style.height=(n/CAP*100)+'%';e.style.backgroundColor=COLORS[c];e.style.backgroundImage='url(img/liq'+c+'.jpg)';
       e.style.backgroundSize='100% '+(CAP/n*100)+'%';e.style.backgroundRepeat='no-repeat';
       e.style.backgroundPosition='0 '+(n>=CAP?0:100*(CAP-n-k)/(CAP-n))+'%';
+      if(save.sym){for(let j=0;j<n;j++){const y=document.createElement('span');y.className='sym';y.textContent=SYM[c];y.style.bottom=(j/n*100)+'%';y.style.height=(100/n)+'%';e.appendChild(y)}}
       l.appendChild(e);k+=n}
     d.appendChild(l);
     d.onclick=()=>tap(i);d.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tap(i)}};
@@ -448,6 +451,8 @@ $('mPlay').onclick=()=>{buildDiff();showMenu('diff')};
 $('mBack').onclick=()=>showMenu('main');
 $('mShopB').onclick=()=>{shopTab='echoppe';shop();$('mShop').classList.add('on')};
 $('mDailyB').onclick=()=>dailyCheck();
+function symRefresh(){$('mSymV').textContent=save.sym?'oui':'non'}
+$('mSym').onclick=()=>{save.sym=!save.sym;persist();symRefresh();render()};symRefresh();
 $('bShopClose').addEventListener('click',menuRefresh);
 $('bMenu').onclick=()=>showMenu('main');
 
@@ -487,6 +492,7 @@ nav button:active{filter:brightness(1.25);background:url(img/k_slot.png) center/
 .prog{color:#4d3920}
 .bar{background:#3b2a1a}
 .hint{color:#e0cba2}
+.cell .sym{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font-size:calc(14px*var(--s,1));line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 2px #000;z-index:3;pointer-events:none;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif}
 </style>
 <style id="menucss">
 #menu{position:fixed;inset:0;z-index:50;background:#120b17 url(img/bg_board.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:auto}
