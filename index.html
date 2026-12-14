@@ -297,9 +297,13 @@ function render(){
     d.setAttribute('role','button');d.setAttribute('aria-label','Fiole '+(i+1));d.tabIndex=0;
     const g=document.createElement('div');g.className='glass';d.appendChild(g);
     const l=document.createElement('div');l.className='liq';
-    t.forEach((c,k)=>{const e=document.createElement('div');const hidden=fog.includes(i)&&k<t.length-1;
-      if(hidden){e.className='cell fog';e.textContent='?'}else{e.className='cell';e.style.backgroundColor=COLORS[c];e.style.backgroundImage='url(img/liq'+c+'.jpg)';e.style.backgroundSize='100% 100%'}
-      l.appendChild(e)});
+    for(let k=0;k<t.length;){const c=t[k];const hidden=fog.includes(i)&&k<t.length-1;const e=document.createElement('div');
+      if(hidden){e.className='cell fog';e.textContent='?';l.appendChild(e);k++;continue}
+      let n=1;while(k+n<t.length&&t[k+n]===c&&!(fog.includes(i)&&k+n<t.length-1))n++;
+      e.className='cell';e.style.flex=String(n);e.style.backgroundColor=COLORS[c];e.style.backgroundImage='url(img/liq'+c+'.jpg)';
+      e.style.backgroundSize='100% '+(CAP/n*100)+'%';e.style.backgroundRepeat='no-repeat';
+      e.style.backgroundPosition='0 '+(n>=CAP?0:100*(CAP-n-k)/(CAP-n))+'%';
+      l.appendChild(e);k+=n}
     d.appendChild(l);
     d.onclick=()=>tap(i);d.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tap(i)}};
     rowEl.appendChild(d)});
