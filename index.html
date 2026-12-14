@@ -335,7 +335,7 @@ function render(){
       e.className='cell';e.style.flex='none';e.style.height=(n/CAP*100)+'%';e.style.backgroundColor=COLORS[c];e.style.backgroundImage='url(img/liq'+c+'.jpg)';
       e.style.backgroundSize='100% '+(CAP/n*100)+'%';e.style.backgroundRepeat='no-repeat';
       e.style.backgroundPosition='0 '+(n>=CAP?0:100*(CAP-n-k)/(CAP-n))+'%';
-      if(save.sym){for(let j=0;j<n;j++){const y=document.createElement('span');y.className='sym';y.textContent=SYM[c];y.style.bottom=(j/n*100)+'%';y.style.height=(100/n)+'%';e.appendChild(y)}}
+      if(save.sym){for(let j=0;j<n;j++){const y=document.createElement('span');y.className='sym';y.style.backgroundImage='url(img/sym'+c+'.png)';y.style.bottom=(j/n*100)+'%';y.style.height=(100/n)+'%';e.appendChild(y)}}
       l.appendChild(e);k+=n}
     d.appendChild(l);
     d.onclick=()=>tap(i);d.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tap(i)}};
@@ -522,7 +522,7 @@ nav button:active{filter:brightness(1.25);background:url(img/k_slot.png) center/
 .prog{color:#4d3920}
 .bar{background:#3b2a1a}
 .hint{color:#e0cba2}
-.cell .sym{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font-size:calc(14px*var(--s,1));line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 2px #000;z-index:3;pointer-events:none;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',sans-serif}
+.cell .sym{position:absolute;left:0;right:0;z-index:3;pointer-events:none;background:center/auto 66% no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
 </style>
 <style id="menucss">
 #menu{position:fixed;inset:0;z-index:50;background:#120b17 url(img/bg_board.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:auto}
