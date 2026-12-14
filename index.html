@@ -25,11 +25,20 @@ body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #app{position:relative;height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 12px)}
-#splash{position:fixed;inset:0;z-index:99;background:#1b0e1f url(img/logo.jpg) center/min(92vw,520px) no-repeat;transition:opacity .8s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh;color:#c9bca0;font-size:13px;letter-spacing:.15em}#splash.off{opacity:0;pointer-events:none}
+#splash{position:fixed;inset:0;z-index:99;background:#0d0712;transition:opacity .8s;overflow:hidden}
+#splash.off{opacity:0;pointer-events:none}
+#splash .sBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:sZoom 14s ease-out both}
+@keyframes sZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
+#splash::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,4,12,.55),rgba(8,4,12,0) 30%,rgba(8,4,12,0) 62%,rgba(8,4,12,.82));pointer-events:none}
+#splash .sLogo{position:absolute;left:50%;top:7vh;transform:translateX(-50%);width:min(78vw,380px);z-index:2;filter:drop-shadow(0 4px 16px rgba(0,0,0,.8))}
+#splash .sLow{position:absolute;left:0;right:0;bottom:0;padding:0 11vw 9vh;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#splash .sBar{width:100%;height:12px;border-radius:7px;background:rgba(10,6,14,.75);border:1px solid #8a6a38;box-shadow:0 0 12px rgba(0,0,0,.8);overflow:hidden}
+#splash .sBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a4a1a,#ffb347 60%,#fff0b8);box-shadow:0 0 12px #ff9a3c;transition:width .25s ease-out}
+#splash .sTip{min-height:30px;color:#d8c49a}
 </style>
 </head>
 <body>
-<div id="splash" onclick="this.classList.add('off')">TOUCHER POUR JOUER</div>
+<div id="splash"><img class="sBg" src="img/load.jpg" alt=""><img class="sLogo" src="img/logo_t.png" alt="Vialhollow"><div class="sLow"><div class="sMsg" id="sMsg">Chargement…</div><div class="sBar"><i id="sFill"></i></div><div class="sTip" id="sTip"></div></div></div>
 <div id="menu"><div class="mcol" id="mMain">
  <img class="mlogo" src="img/logo_t.png" alt="Vialhollow">
  <button class="btn" id="mPlay">Jouer</button>
@@ -486,7 +495,22 @@ $('mSym').onclick=()=>{save.sym=!save.sym;persist();symRefresh();render()};symRe
 $('bShopClose').addEventListener('click',menuRefresh);
 $('bMenu').onclick=()=>showMenu('main');
 
-setTimeout(()=>{var e=document.getElementById("splash");if(e)e.classList.add("off")},2600);
+(function(){
+var sp=document.getElementById("splash");if(!sp)return;
+var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png font.png".split(" ");
+for(var i=0;i<16;i++)files.push("liq"+i+".jpg");
+for(var j=0;j<16;j++)files.push("sym"+j+".png");
+var tips=["Verse une fiole dans une autre de même couleur.","Une fiole vide est toujours ta meilleure alliée.","La brume cache les couleurs : retiens bien chaque fiole.","Les essences restaurent l’échoppe, pièce après pièce.","Pas d’issue ? Annule un coup ou ajoute une fiole."];
+var tip=document.getElementById("sTip"),msg=document.getElementById("sMsg"),fill=document.getElementById("sFill");
+tip.textContent=tips[Math.floor(Math.random()*tips.length)];
+var done=0,t0=Date.now(),MIN=2600,fin=false;
+function upd(){var r=done/files.length,el=Date.now()-t0;var p=Math.min(r,el/MIN);fill.style.width=(p*100)+"%";
+ if(p>=1&&!fin){fin=true;msg.textContent="Touche pour entrer";setTimeout(go,500);}else if(!fin)requestAnimationFrame(upd)}
+function go(){sp.classList.add("off")}
+sp.addEventListener("click",function(){if(fin)go()});
+files.forEach(function(f){var im=new Image();im.onload=im.onerror=function(){done++};im.src="img/"+f});
+upd();
+})();
 </script>
 <style id="kit">
 header{border:0;align-items:center;padding:8px 0 4px}
@@ -568,39 +592,53 @@ nav button{padding:12px 2px 10px;font-size:12px}
 <script id="gtfont">
 (function(){
 const F={"W": 1024, "H": 814, "cap": 100, "g": {"A": [0, 0, 85, 100, 0.0], "B": [89, 0, 72, 100, 0.0], "C": [165, 0, 68, 101, 0.0], "D": [237, 0, 74, 100, 0.0], "E": [315, 0, 69, 100, 0.3], "F": [388, 0, 69, 100, 0.6], "G": [461, 0, 75, 100, 0.0], "H": [540, 0, 81, 100, 0.0], "I": [625, 0, 42, 100, 0.0], "J": [671, 0, 65, 99, -0.3], "K": [740, 0, 79, 99, -0.3], "L": [823, 0, 71, 100, 0.0], "M": [898, 0, 91, 103, 2.9], "N": [0, 107, 80, 101, -0.3], "O": [84, 107, 70, 100, 0.0], "P": [158, 107, 69, 100, 0.0], "Q": [231, 107, 77, 103, 2.9], "R": [312, 107, 79, 101, 0.3], "S": [395, 107, 65, 98, 0.1], "T": [464, 107, 78, 99, -0.1], "U": [546, 107, 76, 97, -0.7], "V": [626, 107, 78, 97, 0.1], "W": [708, 107, 95, 98, 0.1], "X": [807, 107, 79, 97, -0.4], "Y": [890, 107, 79, 93, 0.3], "Z": [0, 214, 71, 93, -0.3], "é": [75, 214, 52, 92, 0.0], "è": [131, 214, 52, 92, 0.0], "ê": [187, 214, 52, 92, 0.0], "à": [243, 214, 57, 92, 0.0], "â": [304, 214, 56, 92, 0.0], "ç": [364, 214, 53, 115, 17.7], "ô": [421, 214, 56, 99, -0.2], "î": [481, 214, 37, 103, 0.0], "û": [522, 214, 64, 99, 0.0], "ù": [590, 214, 64, 99, -0.2], "ï": [658, 214, 37, 95, 0.0], "ë": [699, 214, 53, 95, 0.0], "É": [756, 214, 73, 138, 0.0], "È": [833, 214, 72, 138, -0.3], "À": [909, 214, 87, 138, 0.0], "Ç": [0, 356, 71, 140, -0.6], "Ô": [75, 356, 80, 133, 0.0], "Î": [159, 356, 55, 138, 0.0], "0": [218, 356, 64, 100, 0.0], "1": [286, 356, 45, 103, 0.0], "2": [335, 356, 62, 100, -0.3], "3": [401, 356, 62, 101, 0.3], "4": [467, 356, 62, 103, 0.0], "5": [533, 356, 63, 103, 0.0], "6": [600, 356, 61, 100, 0.0], "7": [665, 356, 64, 100, 0.0], "8": [733, 356, 61, 100, 0.0], "9": [798, 356, 62, 100, 0.0], ".": [864, 356, 30, 33, -2.4], ",": [898, 356, 31, 41, 0.3], ":": [933, 356, 28, 62, -19.0], ";": [965, 356, 30, 73, -13.5], "!": [0, 500, 30, 101, 0.5], "?": [34, 500, 52, 102, 1.0], "’": [90, 500, 30, 40, -60], "–": [124, 500, 59, 26, -37.0], "/": [187, 500, 47, 101, 0.5], "%": [238, 500, 77, 87, -6.5], "+": [319, 500, 66, 73, -13.5], "×": [389, 500, 66, 67, -16.5], "(": [459, 500, 34, 101, 0.5], ")": [497, 500, 34, 101, 0.5], "∞": [535, 500, 88, 53, -23.5], "♥": [627, 500, 64, 70, -15.0], "★": [695, 500, 76, 78, -11.0], "·": [775, 500, 27, 30, -35.0], "…": [806, 500, 21, 23, 0.0], "&": [831, 500, 22, 23, -38.5], "a": [857, 500, 60, 73, 0.0], "b": [921, 500, 55, 98, 0.3], "c": [0, 606, 49, 72, 0.0], "d": [53, 606, 58, 98, 0.0], "e": [115, 606, 51, 73, 0.3], "f": [170, 606, 47, 113, 15.0], "g": [221, 606, 57, 97, 16.4], "h": [282, 606, 61, 98, 1.1], "i": [347, 606, 37, 90, -1.4], "j": [388, 606, 49, 110, 18.3], "k": [441, 606, 64, 98, 1.1], "l": [509, 606, 39, 96, -1.1], "m": [552, 606, 79, 72, 0.3], "n": [635, 606, 65, 71, 0.0], "o": [704, 606, 56, 71, 0.0], "p": [764, 606, 59, 89, 17.8], "q": [827, 606, 59, 89, 18.0], "r": [890, 606, 59, 80, 0.0], "s": [953, 606, 51, 73, 0.0], "t": [0, 723, 42, 86, -0.3], "u": [46, 723, 64, 73, -0.3], "v": [114, 723, 61, 73, 0.0], "w": [179, 723, 86, 73, 0.0], "x": [269, 723, 62, 82, 7.5], "y": [335, 723, 60, 87, 12.8], "z": [399, 723, 62, 75, 0.0]}};
-const SEL=[['#splash',17],['h1',26],['#lvl',12],['.mtitle',22],['#menu .btn',19],['.card h2',18],['.shopCard h2',20],['.modal .btn',16],['.dcard b',18],['.tabs button',13],['.rooms button',11],['nav button',11],['.shopTop .x',12],['#essN',16],['#mEss',14]];
-const ALT={'Ê':'E','Â':'A','Ù':'U','Û':'U','Ë':'E','Ï':'I','ü':'u','Ü':'U','œ':'oe','Œ':'OE',"'":'’','«':'"','»':'"'};
-function node(text,cap){
-  const k=cap/F.cap,w=document.createElement('gt-t');w.className='gt';w.setAttribute('role','text');w.setAttribute('aria-label',text);w.dataset.t=text;
-  w.style.height=cap+'px';w.style.setProperty('--k',k);
-  let t=text;
-  for(const ch of t){
-    if(ch===' '||ch==='\u00a0'){const s=document.createElement('gt-s');s.style.width=(cap*0.32)+'px';s.style.flex='none';w.appendChild(s);continue}
-    let m=F.g[ch];
-    if(!m&&ALT[ch]){for(const c2 of ALT[ch]){const m2=F.g[c2];if(m2)w.appendChild(gl(m2,k))}continue}
-    if(!m)continue;
-    w.appendChild(gl(m,k));
-  }
-  return w;
-}
+const ALT={'Ê':'E','Â':'A','Ù':'U','Û':'U','Ë':'E','Ï':'I','ü':'u','Ü':'U','œ':'oe','Œ':'OE',"'":'’','«':'"','»':'"','…':'...'};
 function gl(m,k){
-  const e=document.createElement('gt-g');e.className='gl';
+  const e=document.createElement('gt-g');
   e.style.width=(m[2]*k)+'px';e.style.height=(m[3]*k)+'px';e.style.marginBottom=(-m[4]*k)+'px';
   e.style.backgroundPosition=(-m[0]*k)+'px '+(-m[1]*k)+'px';e.style.backgroundSize=(F.W*k)+'px '+(F.H*k)+'px';
   return e;
 }
+function word(w,k,cap){
+  const e=document.createElement('gt-w');e.style.height=cap+'px';
+  for(const ch of w){
+    const m=F.g[ch];
+    if(m){e.appendChild(gl(m,k));continue}
+    if(ALT[ch]){for(const c2 of ALT[ch]){const m2=F.g[c2];if(m2)e.appendChild(gl(m2,k))}}
+  }
+  return e;
+}
+function node(text,cap,wrap){
+  const k=cap/F.cap,root=document.createElement('gt-t');
+  root.setAttribute('role','text');root.setAttribute('aria-label',text);
+  root.style.setProperty('--k',k);root.style.setProperty('--sp',(cap*0.34)+'px');root.style.height=wrap?'auto':(cap+'px');
+  if(wrap)root.className='wrap';
+  const parts=text.split(' ');
+  parts.forEach((w,i)=>{
+    if(!w)return;
+    root.appendChild(word(w,k,cap));
+    if(i<parts.length-1)root.appendChild(document.createTextNode(' '));
+  });
+  return root;
+}
 let busy=false;
 function run(){
   busy=true;
-  for(const [sel,cap] of SEL){
-    document.querySelectorAll(sel).forEach(el=>{
-      Array.from(el.childNodes).forEach(n=>{
-        if(n.nodeType!==3)return;
-        const t=n.nodeValue.replace(/\s+/g,' ');
-        if(!t.trim())return;
-        el.replaceChild(node(t.trim(),cap),n);
-      });
-    });
+  const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    const p=n.parentElement;if(!p)return NodeFilter.FILTER_REJECT;
+    const tn=p.tagName;if(tn==='SCRIPT'||tn==='STYLE'||tn==='GT-T'||tn==='GT-W'||tn==='TEXTAREA'||tn==='NOSCRIPT'||tn==='TITLE')return NodeFilter.FILTER_REJECT;
+    if(p.closest('[data-raw]'))return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const list=[];while(tw.nextNode())list.push(tw.currentNode);
+  for(const n of list){
+    const p=n.parentElement,cs=getComputedStyle(p);
+    const fs=parseFloat(cs.fontSize)||14;
+    let cap=Math.max(9,Math.min(34,Math.round(fs*0.8)));
+    let t=n.nodeValue.replace(/\s+/g,' ').trim();
+    if(cs.textTransform==='uppercase')t=t.toUpperCase();
+    const words=t.split(' ').length;
+    const wrap=words>=4||t.length>28;
+    n.parentNode.replaceChild(node(t,cap,wrap),n);
   }
   busy=false;
 }
@@ -608,14 +646,18 @@ let q=0;
 const mo=new MutationObserver(()=>{if(busy||q)return;q=requestAnimationFrame(()=>{q=0;run()})});
 function start(){run();mo.observe(document.body,{childList:true,subtree:true,characterData:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.gtRun=run;
 })();
 </script>
 <style>
-.gt,gt-t{display:inline-flex;align-items:flex-end;gap:calc(var(--k,1)*3px);vertical-align:middle;white-space:nowrap;margin:calc(var(--k,1)*14px) 0 calc(var(--k,1)*22px);pointer-events:none}
-.gt .gl,gt-g{display:block;flex:none;background-image:url(img/font.png);background-repeat:no-repeat}
-gt-s{display:block}
+gt-t{display:inline-flex;align-items:flex-end;gap:var(--sp,6px);vertical-align:middle;white-space:nowrap;pointer-events:none;font-size:0;line-height:0;margin:calc(var(--k,1)*10px) 0 calc(var(--k,1)*18px)}
+gt-t.wrap{display:inline;white-space:normal}
+gt-w{display:inline-flex;align-items:flex-end;gap:calc(var(--k,1)*3px);vertical-align:bottom;margin:calc(var(--k,1)*10px) var(--sp,6px) calc(var(--k,1)*18px) 0;white-space:nowrap}
+gt-t:not(.wrap) gt-w{margin:0}
+gt-g{display:block;flex:none;background-image:url(img/font.png);background-repeat:no-repeat}
 .btn:not(.alt) gt-g{filter:drop-shadow(0 0 2px #2a1204) drop-shadow(0 0 1px #000)}
-#lvl .gt{margin:0}
+#lvl gt-t{margin:0}
 </style>
+
 </body>
 </html>
