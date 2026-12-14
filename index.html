@@ -122,6 +122,7 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 .rooms button{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:12px;color:var(--dim)}
 .rooms button.on{border-color:var(--ember);color:var(--bone)}
 .rooms button[disabled]{opacity:.45}
+.fill{display:none}
 .sceneWrap{flex:1;min-height:0;display:flex;justify-content:center}
 .scene{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
 .scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -360,6 +361,7 @@ function shop(){
     body.appendChild(r);
     const room=ROOMS[shopRoom];const n=room.items.filter(i=>save.owned.includes(i.id)).length;const p=n/room.items.length;
     const wrap=document.createElement('div');wrap.className='sceneWrap';
+    const fl=document.createElement('img');fl.className='fill';fl.src=room.bg;fl.alt='';fl.style.filter='blur(14px) brightness('+(0.6+0.4*p).toFixed(2)+') saturate(0.8)';wrap.appendChild(fl);
     const sc=document.createElement('div');sc.className='scene';
     const bg=document.createElement('img');bg.className='bg';bg.src=room.bg;bg.alt=room.n;
     bg.style.filter='brightness('+(0.78+0.5*p).toFixed(2)+') saturate('+(0.65+0.55*p).toFixed(2)+')';
@@ -506,7 +508,14 @@ nav button{padding:12px 2px 10px;font-size:12px}
 #mShop.bgmode .shopCard{background:none;filter:none;padding:12px 12px 14px;max-width:560px;position:static}
 #mShop.bgmode #shopBody{position:static;overflow:visible;z-index:auto!important}
 #mShop.bgmode .sceneWrap{position:absolute;inset:0;z-index:0;overflow:hidden;display:block}
-#mShop.bgmode .scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;width:max(100vw,56.25vh);aspect-ratio:9/16;max-width:none;border-radius:0;border:0}
+#mShop.bgmode .scene{position:absolute;left:50%;top:0;transform:translateX(-50%);height:auto;width:min(100vw,56.25vh);aspect-ratio:9/16;max-width:none;border-radius:0;border:0}
+#mShop.bgmode .fill{display:block;position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover}
+#mShop.bgmode .shopCard{padding-top:6px}
+#mShop.bgmode .shopTop{height:38px}
+#mShop.bgmode .shopTop h2{font-size:19px}
+#mShop.bgmode .tabs button,#mShop.bgmode .rooms button{padding:9px 4px}
+#mShop.bgmode .tabs{margin:0 0 2px}
+#mShop.bgmode .rooms{margin-bottom:0}
 #mShop.bgmode .shopCard>*,#mShop.bgmode #shopBody>*:not(.sceneWrap){position:relative;z-index:2}
 #mShop.bgmode .sceneWrap{z-index:-1!important;position:absolute!important}
 #mShop.bgmode .shopTop h2{color:#ffe2a8;text-shadow:0 2px 8px #000}
