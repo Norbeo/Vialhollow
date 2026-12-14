@@ -353,6 +353,7 @@ function shop(){
   const body=$('shopBody');body.innerHTML='';
   $('tEch').className=shopTab==='echoppe'?'on':'';$('tBou').className=shopTab==='boutique'?'on':'';
   body.className=shopTab==='boutique'?'scroll':'';
+  $('mShop').classList.toggle('bgmode',shopTab==='echoppe');
   if(shopTab==='echoppe'){
     const r=document.createElement('div');r.className='rooms';
     ROOMS.forEach((room,k)=>{const b=document.createElement('button');b.textContent=room.n;b.className=k===shopRoom?'on':'';b.disabled=!roomOpen(k);b.onclick=()=>{shopRoom=k;shop()};r.appendChild(b)});
@@ -499,6 +500,21 @@ nav button:active{filter:brightness(1.25);background:url(img/k_slot.png) center/
 .dcard em{font-style:normal;float:right;color:#ffcf7a;font-size:12px;margin-top:-2px}
 nav{grid-template-columns:repeat(5,1fr)}
 nav button{padding:12px 2px 10px;font-size:12px}
+</style>
+<style id="bgshop">
+#mShop.bgmode{padding:0!important;background:#000}
+#mShop.bgmode .shopCard{background:none;filter:none;padding:12px 12px 14px;max-width:560px;position:static}
+#mShop.bgmode #shopBody{position:static;overflow:visible;z-index:auto!important}
+#mShop.bgmode .sceneWrap{position:absolute;inset:0;z-index:0;overflow:hidden;display:block}
+#mShop.bgmode .scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;width:max(100vw,56.25vh);aspect-ratio:9/16;max-width:none;border-radius:0;border:0}
+#mShop.bgmode .shopCard>*,#mShop.bgmode #shopBody>*:not(.sceneWrap){position:relative;z-index:2}
+#mShop.bgmode .sceneWrap{z-index:-1!important;position:absolute!important}
+#mShop.bgmode .shopTop h2{color:#ffe2a8;text-shadow:0 2px 8px #000}
+#mShop.bgmode .tabs,#mShop.bgmode .rooms{filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+#mShop.bgmode .prog{margin-top:auto;color:#ecd9b6;text-shadow:0 1px 4px #000;background:linear-gradient(transparent,rgba(8,4,10,.7));padding:14px 6px 6px;border-radius:0}
+#mShop.bgmode .tray{background:rgba(8,4,10,.7);padding:8px 6px 10px;margin:0 -2px;border-radius:0 0 10px 10px}
+#mShop.bgmode .bar{background:rgba(0,0,0,.55)}
+#mShop.bgmode .tray button{background:rgba(24,14,30,.92)}
 </style>
 </body>
 </html>
