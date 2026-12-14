@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vialhollow</title>
+<link rel="icon" href="icon_192.png">
+<link rel="apple-touch-icon" href="icon_192.png">
 <meta name="claude:search" content="Vialhollow est un jeu de tri de liquides (sort puzzle) en ambiance gothique : on verse des fioles d'alchimie jusqu'à ce que chaque fiole n'ait plus qu'une couleur. Les essences gagnées servent à restaurer trois pièces en ruine d'une échoppe de sorcier, objet par objet. Prototype jouable sur mobile avec boutique, offrande quotidienne et pubs simulées, proche de Water Sort Puzzle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -119,8 +121,9 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 .shopTop .x{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 12px;color:var(--dim)}
 #shopBody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #shopBody.scroll{overflow:auto}
-.rooms{display:flex;gap:6px;margin-bottom:8px}
-.rooms button{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:12px;color:var(--dim)}
+.rooms{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.rooms::-webkit-scrollbar{display:none}
+.rooms button{flex:0 0 auto;min-width:96px;white-space:nowrap;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:12px;color:var(--dim)}
 .rooms button.on{border-color:var(--ember);color:var(--bone)}
 .rooms button[disabled]{opacity:.45}
 .fill{display:none}
@@ -256,7 +259,34 @@ const ROOMS=[
   {id:'coffre',n:'Coffre',cost:500,x:12,y:46.5,w:14},
   {id:'torche',n:'Torche',cost:540,x:88,y:40.5,w:10},
   {id:'chaine',n:'Chaînes',cost:580,x:89,y:48,w:12},
-  {id:'oeil',n:'Œil ancien',cost:650,x:90,y:62.5,w:10}]}
+  {id:'oeil',n:'Œil ancien',cost:650,x:90,y:62.5,w:10}]},
+ {n:'L’atelier',bg:'img/room_atelier.jpg',items:[
+  {id:'marteau',n:'Marteau et tenailles',cost:700,x:16,y:56.5,w:14},
+  {id:'alambic',n:'Alambic',cost:760,x:32,y:56.5,w:14},
+  {id:'mortier',n:'Mortier',cost:820,x:49,y:56.5,w:14},
+  {id:'fioles',n:'Fioles vertes',cost:880,x:64,y:56.5,w:12},
+  {id:'recette',n:'Parchemin de recette',cost:950,x:77,y:56.5,w:10},
+  {id:'soufflet',n:'Soufflet',cost:1020,x:88,y:56.5,w:11},
+  {id:'enclume',n:'Enclume',cost:1100,x:28,y:88,w:20},
+  {id:'lampe',n:'Lampe suspendue',cost:1180,x:50,y:30,w:7}]},
+ {n:'Le vitrail',bg:'img/room_vitrail.jpg',items:[
+  {id:'calice',n:'Calice',cost:1250,x:24,y:60.5,w:11},
+  {id:'chandelier',n:'Chandelier',cost:1330,x:40,y:60.5,w:11},
+  {id:'gargouille',n:'Gargouille',cost:1410,x:57,y:60.5,w:12},
+  {id:'cles',n:'Clés croisées',cost:1500,x:72,y:60.5,w:12},
+  {id:'rosace',n:'Rosace',cost:1590,x:9.5,y:53,w:8},
+  {id:'encensoir',n:'Encensoir',cost:1680,x:91,y:53,w:7},
+  {id:'ange',n:'Ange de marbre',cost:1780,x:45,y:90,w:10},
+  {id:'panneau',n:'Panneau de vitrail',cost:1880,x:80,y:90,w:12}]},
+ {n:'Le grimoire',bg:'img/room_grimoire.jpg',items:[
+  {id:'livre',n:'Grand grimoire',cost:2000,x:27,y:54.5,w:15},
+  {id:'encrier',n:'Plume et encrier',cost:2100,x:40,y:54.5,w:9},
+  {id:'orbe',n:'Orbe',cost:2200,x:52,y:54.5,w:8},
+  {id:'pile',n:'Pile de livres',cost:2320,x:63,y:54.5,w:13},
+  {id:'cranelun',n:'Crâne érudit',cost:2440,x:77,y:54.5,w:13},
+  {id:'astrolabe',n:'Astrolabe',cost:2560,x:28,y:88,w:10},
+  {id:'carte',n:'Carte des étoiles',cost:2700,x:65,y:92,w:14},
+  {id:'echelle',n:'Échelle',cost:2840,x:90,y:78,w:11}]}
 ];
 const SKINS=[
  {id:'verre',n:'Verre',how:'free'},
@@ -365,7 +395,7 @@ function shop(){
   if(shopTab==='echoppe'){
     const r=document.createElement('div');r.className='rooms';
     ROOMS.forEach((room,k)=>{const b=document.createElement('button');b.textContent=room.n;b.className=k===shopRoom?'on':'';b.disabled=!roomOpen(k);b.onclick=()=>{shopRoom=k;shop()};r.appendChild(b)});
-    body.appendChild(r);
+    body.appendChild(r);setTimeout(()=>{const o=r.querySelector('.on');if(o)r.scrollLeft=o.offsetLeft-r.clientWidth/2+o.offsetWidth/2},0);
     const room=ROOMS[shopRoom];const n=room.items.filter(i=>save.owned.includes(i.id)).length;const p=n/room.items.length;
     const wrap=document.createElement('div');wrap.className='sceneWrap';
     const fl=document.createElement('img');fl.className='fill';fl.src=room.bg;fl.alt='';fl.style.filter='blur(14px) brightness('+(0.6+0.4*p).toFixed(2)+') saturate(0.8)';wrap.appendChild(fl);
@@ -391,7 +421,7 @@ function shop(){
       b.setAttribute('aria-label',it.n+', '+it.cost+' essences');
       b.onclick=()=>{if(!can)return;save.ess-=it.cost;save.owned.push(it.id);persist();render();shop()};
       tray.appendChild(b)});
-    if(!left.length)tray.innerHTML='<div class="done">'+(shopRoom<ROOMS.length-1?'Pièce restaurée. La suivante est ouverte.':'Pièce restaurée. D’autres pièces arrivent bientôt.')+'</div>';
+    if(!left.length)tray.innerHTML='<div class="done">'+(shopRoom<ROOMS.length-1?'Pièce restaurée. La suivante est ouverte.':'Toute l’échoppe est restaurée. Bravo !')+'</div>';
     body.appendChild(tray);
   }else{
     body.insertAdjacentHTML('beforeend','<div class="sec" style="margin-top:4px">Achats</div>');
