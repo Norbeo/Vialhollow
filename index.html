@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vialhollow</title>
+<meta name="claude:search" content="Vialhollow est un jeu de tri de liquides (sort puzzle) en ambiance gothique : on verse des fioles d'alchimie jusqu'à ce que chaque fiole n'ait plus qu'une couleur. Les essences gagnées servent à restaurer trois pièces en ruine d'une échoppe de sorcier, objet par objet. Prototype jouable sur mobile avec boutique, offrande quotidienne et pubs simulées, proche de Water Sort Puzzle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica+SC&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Plan : mur de pierre en fond, fioles en verre peint, échoppe en ruine qui se remplit objet par objet. */
+:root{
+  --ink:#0f0b14; --ink2:#1a1322; --line:#3a2c47; --bone:#ddd2ba; --dim:#9a8ea6; --ember:#d9893a; --verdi:#4fa397;
+  --display:'IM Fell DW Pica SC',Georgia,serif; --body:'Spectral',Georgia,serif;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#0f0b14 url(img/bg_board.jpg) center/cover no-repeat;color:var(--bone);font-family:var(--body);overflow:hidden;user-select:none}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,6,14,.55),rgba(10,6,14,.25) 40%,rgba(10,6,14,.7));pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 12px)}
+#splash{position:fixed;inset:0;z-index:99;background:#1b0e1f url(img/logo.jpg) center/min(92vw,520px) no-repeat;transition:opacity .8s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh;color:#c9bca0;font-size:13px;letter-spacing:.15em}#splash.off{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="splash" onclick="this.classList.add('off')">TOUCHER POUR JOUER</div>
+<div id="menu"><div class="mcol" id="mMain">
+ <img class="mlogo" src="img/logo_t.png" alt="Vialhollow">
+ <button class="btn" id="mPlay">Jouer</button>
+ <button class="btn alt" id="mShopB">L’échoppe <small id="mBadge"></small></button>
+ <button class="btn alt" id="mDailyB">Offrande du jour</button>
+ <div class="mess"><img src="img/ico_ess.png" alt=""><span id="mEss">0</span> essences</div>
+</div>
+<div class="mcol" id="mDiff" style="display:none">
+ <h2 class="mtitle">Choisis ta maîtrise</h2>
+ <div id="diffList"></div>
+ <button class="btn alt" id="mBack">Retour</button>
+</div></div>
+<div id="app">
+<style>
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:14px 2px 10px;border-bottom:1px solid rgba(217,137,58,.35)}
+h1{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:.06em;margin:0;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.sub{font-size:13px;color:var(--dim);margin-top:4px}
+.ess{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:18px;background:rgba(15,11,20,.7);border:1px solid var(--line);border-radius:20px;padding:4px 12px}
+.ess img{width:20px;height:20px}
+</style>
+<header>
+  <div class="ban"><h1>Vialhollow</h1><div class="sub" id="lvl">Niveau 1</div></div>
+  <div class="ess"><img src="img/ico_ess.png" alt=""><span id="essN">0</span></div>
+</header>
+
+<style>
+#board{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(34px*var(--s,1));padding:14px 0;min-height:0;overflow:hidden}
+.shelf{position:relative;display:flex;justify-content:center;gap:calc(12px*var(--s,1));padding:0 14px;margin-bottom:6px}
+.shelf::after{content:'';position:absolute;left:-4px;right:-4px;bottom:-12px;height:14px;border-radius:3px;z-index:0;background:linear-gradient(#6b4a2c,#4a3019 55%,#2b1c0f);box-shadow:0 8px 14px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,214,160,.28)}
+.shelf .vial{z-index:1}
+#board{--img:url(img/vial_verre.png)}
+#board[data-skin=laiton]{--img:url(img/vial_laiton.png)}
+#board[data-skin=os]{--img:url(img/vial_os.png)}
+#board[data-skin=ombre]{--img:url(img/vial_ombre.png)}
+.vial{position:relative;width:calc(50px*var(--s,1));height:calc(166px*var(--s,1));cursor:pointer;transition:transform .18s ease,filter .18s}
+.vial .glass{position:absolute;inset:0;background:var(--img) center/100% 100% no-repeat;pointer-events:none;z-index:1}
+.vial .liq{position:absolute;left:13%;right:13%;top:24%;bottom:7%;display:flex;flex-direction:column-reverse;clip-path:polygon(28% 0,69% 0,100% 20%,100% 90%,94% 97%,80% 100%,20% 100%,6% 97%,0 90%,0 20%);z-index:2}
+.vial::after{content:"";position:absolute;left:26%;top:30%;width:9%;height:58%;border-radius:6px;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none;z-index:3}
+.vial.sel{transform:translateY(-16px);filter:drop-shadow(0 0 8px rgba(217,137,58,.9))}
+.vial.done{filter:drop-shadow(0 0 7px rgba(79,163,151,.85))}
+.cell{flex:1;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.25);animation:fill .22s ease}
+.cell::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.2) 28%,rgba(255,255,255,0) 55%,rgba(0,0,0,.35));pointer-events:none}
+.cell.fog{background:#2b2236!important;box-shadow:inset 0 0 0 1px #3a2d49;display:flex;align-items:center;justify-content:center;color:#7a6890;font-family:var(--display);font-size:15px}
+@keyframes fill{from{opacity:.2;transform:scaleY(.4)}to{opacity:1;transform:none}}
+.hint{text-align:center;color:var(--dim);font-size:13px;min-height:18px;text-shadow:0 1px 6px #000}
+</style>
+<div id="board" aria-label="Plateau de fioles"></div>
+<div class="hint" id="hint"></div>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:10px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(26,19,34,.88);font-size:13px;line-height:1.1}
+nav button:active{background:#241a2e}
+nav button[disabled]{opacity:.4}
+nav img{width:30px;height:30px;display:block;margin:0 auto}
+nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ad{font-size:10px;letter-spacing:.08em;color:var(--ember);text-transform:uppercase}
+</style>
+<nav>
+  <button id="bMenu"><img src="img/ico_coin.png" alt="">Menu<span class="ad">&nbsp;</span></button>
+  <button id="bUndo"><img src="img/ico_undo.png" alt="">Annuler<span class="ad" id="adUndo">pub</span></button>
+  <button id="bAdd"><img src="img/ico_add.png" alt="">Fiole +<span class="ad" id="adAdd">pub</span></button>
+  <button id="bReset"><img src="img/ico_reset.png" alt="">Refaire<span class="ad">&nbsp;</span></button>
+  <button id="bShop"><img src="img/ico_shop.png" alt="">Échoppe<span class="ad" id="shopBadge">&nbsp;</span></button>
+</nav>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(8,5,12,.86);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.modal.on{display:flex}
+.card{width:100%;max-width:440px;max-height:92%;overflow:auto;background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:20px 18px}
+.card h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0 0 6px;letter-spacing:.04em}
+.card p{margin:0 0 14px;color:var(--dim);line-height:1.45}
+.btn{display:block;width:100%;padding:13px;border-radius:10px;border:1px solid var(--ember);background:#2b1d1a;font-size:17px;font-family:var(--display);letter-spacing:.05em}
+.btn.alt{border-color:var(--line);background:transparent;margin-top:8px;color:var(--dim)}
+.btn small{font-family:var(--body);font-size:11px;color:var(--ember);letter-spacing:.08em;text-transform:uppercase;margin-left:6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 10px}
+.tabs button{padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;font-family:var(--display);letter-spacing:.05em;color:var(--dim)}
+.tabs button.on{border-color:var(--ember);color:var(--bone);background:#2b1d1a}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 16px}
+.days div{padding:8px 0;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:12px;color:var(--dim)}
+.days div.done{color:var(--bone);border-color:#6e5a3a}
+.days div.now{border-color:var(--ember);color:var(--ember)}
+
+/* Échoppe : plein écran */
+.shopCard{width:100%;max-width:520px;height:100%;max-height:100%;display:flex;flex-direction:column;background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;overflow:hidden}
+.shopCard h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0;letter-spacing:.04em}
+.shopTop{display:flex;align-items:center;justify-content:space-between}
+.shopTop .x{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 12px;color:var(--dim)}
+#shopBody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#shopBody.scroll{overflow:auto}
+.rooms{display:flex;gap:6px;margin-bottom:8px}
+.rooms button{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:12px;color:var(--dim)}
+.rooms button.on{border-color:var(--ember);color:var(--bone)}
+.rooms button[disabled]{opacity:.45}
+.sceneWrap{flex:1;min-height:0;display:flex;justify-content:center}
+.scene{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scene .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 45% at 50% 48%,rgba(255,170,80,.55),rgba(255,170,80,0) 70%)}
+.scene img.it{position:absolute;transform:translate(-50%,-100%);height:auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.7));animation:pop .4s ease}
+.scene .spot{position:absolute;transform:translate(-50%,-100%);border:1.5px dashed rgba(217,137,58,.55);border-radius:6px;aspect-ratio:1;background:rgba(217,137,58,.08)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-130%) scale(.7)}to{opacity:1;transform:translate(-50%,-100%)}}
+.prog{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--dim)}
+.bar{flex:1;height:6px;background:#140e1a;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ember)}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;min-height:78px}
+.tray button{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:#140e1a;padding:6px 2px;font-size:12px;color:var(--dim)}
+.tray button img{height:40px;max-width:52px;object-fit:contain}
+.tray button.can{border-color:var(--ember);color:var(--ember)}
+.tray .done{align-self:center;color:var(--dim);font-size:13px;padding:0 6px}
+.prod{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#140e1a;width:100%;text-align:left}
+.prod b{display:block;font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.04em}
+.prod span.d{display:block;font-size:12.5px;color:var(--dim);line-height:1.3;margin-top:2px}
+.prod .pr{margin-left:auto;white-space:nowrap;font-family:var(--display);font-size:17px;color:var(--ember)}
+.prod[disabled]{opacity:.55}
+.sec{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:14px 0 8px}
+.skins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.skin{padding:8px 2px;border:1px solid var(--line);border-radius:8px;background:#140e1a;font-size:12px;text-align:center;line-height:1.2}
+.skin.on{border-color:var(--ember)}
+.skin img{display:block;height:64px;margin:0 auto 6px}
+</style>
+
+<div class="modal" id="mWin"><div class="card">
+  <h2>Fioles triées</h2>
+  <p id="winTxt"></p>
+  <button class="btn" id="bNext">Niveau suivant</button>
+  <button class="btn alt" id="bDouble"></button>
+  <button class="btn alt" id="bWinShop">Visiter l'échoppe</button>
+</div></div>
+
+<div class="modal" id="mDaily"><div class="card">
+  <h2>Offrande du jour</h2>
+  <p id="dailyTxt"></p>
+  <div class="days" id="dailyDays"></div>
+  <button class="btn" id="bClaim">Récupérer</button>
+  <button class="btn alt" id="bClaim2"></button>
+</div></div>
+
+<div class="modal" id="mShop" style="padding:10px"><div class="shopCard">
+  <div class="shopTop"><h2>L'échoppe</h2><button class="x" id="bShopClose">Fermer</button></div>
+  <div class="tabs"><button id="tEch" class="on">Décor</button><button id="tBou">Boutique</button></div>
+  <div id="shopBody"></div>
+</div></div>
+
+<div class="modal" id="mBuy"><div class="card">
+  <h2>Achat simulé</h2>
+  <p id="buyTxt"></p>
+  <p style="font-size:12.5px">Dans le vrai jeu, cette fenêtre est celle de l'App Store ou de Google Play. Rien n'est débité ici.</p>
+  <button class="btn" id="bBuyOk">Valider</button>
+  <button class="btn alt" id="bBuyNo">Annuler</button>
+</div></div>
+
+<div class="modal" id="mAd"><div class="card" style="text-align:center">
+  <h2>Pub simulée</h2>
+  <p>Dans le vrai jeu, une vidéo récompensée de 15 à 30 s s'afficherait ici.</p>
+  <p id="adCount" style="font-size:30px;color:var(--ember);font-family:var(--display)">2</p>
+</div></div>
+
+<div class="modal" id="mStuck"><div class="card">
+  <h2>Plus de coup possible</h2>
+  <p>Les fioles sont bloquées. Annule un coup, ajoute une fiole ou recommence le niveau.</p>
+  <button class="btn" id="stUndo">Annuler un coup</button>
+  <button class="btn alt" id="stAdd">Ajouter une fiole</button>
+  <button class="btn alt" id="stReset">Recommencer</button>
+</div></div>
+</div>
+
+<script>
+const CAP=4;
+const COLORS=['#c0392b','#e08a2c','#d8c34a','#5aa65a','#2f9c95','#3b78c4','#7a55c7','#c4559a','#e8e0cf','#7b5a3c','#8fd1e8','#9bb23a','#f4a6c8','#223a6a','#3fd0a0','#8c2f5e'];
+const MODES={
+ facile:{n:'Apprenti',d:'De 3 à 6 couleurs, sans brume. Pour s’échauffer.',col:l=>Math.min(3+Math.floor((l-1)/3),6),fog:l=>0},
+ normal:{n:'Alchimiste',d:'De 3 à 12 couleurs, la brume apparaît au niveau 5.',col:l=>Math.min(3+Math.floor((l-1)/2),12),fog:l=>l<5?0:Math.min(3,1+Math.floor((l-5)/6))},
+ difficile:{n:'Maître',d:'De 8 à 13 couleurs, brume dès le début.',col:l=>Math.min(8+Math.floor((l-1)/3),13),fog:l=>Math.min(3,1+Math.floor((l-1)/4))},
+ expert:{n:'Grand Maître',d:'Jusqu’à 16 couleurs et une brume épaisse. Pour les fous.',col:l=>Math.min(12+Math.floor((l-1)/4),16),fog:l=>Math.min(4,2+Math.floor((l-1)/4))}};
+function colorsFor(l){return MODES[save.mode||'normal'].col(l)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function topRun(t){if(!t.length)return 0;const c=t[t.length-1];let r=0;for(let i=t.length-1;i>=0&&t[i]===c;i--)r++;return r}
+function canPour(a,b){if(!a.length||b.length>=CAP)return false;if(!b.length)return true;return b[b.length-1]===a[a.length-1]}
+function pour(tubes,i,j){const a=tubes[i],b=tubes[j];const m=Math.min(topRun(a),CAP-b.length);for(let k=0;k<m;k++)b.push(a.pop());return m}
+function isSolved(tubes){return tubes.every(t=>t.length===0||(t.length===CAP&&t.every(x=>x===t[0])))}
+function hasMove(tubes){for(let i=0;i<tubes.length;i++)for(let j=0;j<tubes.length;j++){if(i===j)continue;const a=tubes[i],b=tubes[j];if(!canPour(a,b))continue;
+  if(!b.length&&a.every(x=>x===a[0]))continue;
+  return true}return false}
+function solvable(tubes,limit){
+  const seen=new Set();let nodes=0;const stack=[tubes.map(t=>t.slice())];
+  while(stack.length){const s=stack.pop();if(isSolved(s))return true;
+    const key=s.map(t=>t.join(',')).sort().join('|');if(seen.has(key))continue;seen.add(key);
+    if(++nodes>limit)return false;
+    for(let i=0;i<s.length;i++){for(let j=0;j<s.length;j++){if(i===j||!canPour(s[i],s[j]))continue;
+      if(!s[j].length&&s[i].every(x=>x===s[i][0]))continue;
+      const n=s.map(t=>t.slice());pour(n,i,j);stack.push(n)}}}
+  return false}
+function genLevel(level){
+  const n=colorsFor(level);let tubes;
+  for(let tries=0;tries<25;tries++){
+    const u=[];for(let c=0;c<n;c++)for(let k=0;k<CAP;k++)u.push(c);shuffle(u);
+    tubes=[];for(let i=0;i<n;i++)tubes.push(u.slice(i*CAP,(i+1)*CAP));tubes.push([],[]);
+    if(isSolved(tubes))continue;
+    if(solvable(tubes,30000))break}
+  return tubes}
+
+/* Échoppe : x et y en % de la scène, y = bas de l'objet, w = largeur en % */
+const ROOMS=[
+ {n:'Le comptoir',bg:'img/room_comptoir.jpg',items:[
+  {id:'bougie',n:'Bougie noire',cost:20,x:20,y:49.5,w:9},
+  {id:'crane',n:'Crâne',cost:35,x:31,y:49.5,w:11},
+  {id:'grimoire',n:'Grimoire',cost:50,x:45,y:49.5,w:14},
+  {id:'corbeau',n:'Corbeau',cost:70,x:60,y:49.5,w:11},
+  {id:'sablier',n:'Sablier',cost:95,x:83,y:49.5,w:8},
+  {id:'balance',n:'Balance',cost:125,x:72,y:49.5,w:13},
+  {id:'cristal',n:'Cristal',cost:160,x:30,y:80,w:15},
+  {id:'chaudron',n:'Chaudron',cost:200,x:68,y:82,w:19}]},
+ {n:'Les étagères',bg:'img/room_etageres.jpg',items:[
+  {id:'lanterne',n:'Lanterne',cost:220,x:20,y:27.5,w:11},
+  {id:'herbier',n:'Herbier',cost:250,x:42,y:27.5,w:19},
+  {id:'cle',n:'Vieille clé',cost:280,x:20,y:41.5,w:7},
+  {id:'toile',n:'Toile',cost:310,x:82,y:50,w:22},
+  {id:'plume',n:'Plume',cost:340,x:34,y:41.5,w:10},
+  {id:'loupe',n:'Loupe',cost:380,x:50,y:41.5,w:14}]},
+ {n:'La cave',bg:'img/room_cave.jpg',items:[
+  {id:'tonneau',n:'Tonneau',cost:420,x:11,y:61.5,w:13},
+  {id:'chauve',n:'Chauve-souris',cost:460,x:50,y:22,w:18},
+  {id:'coffre',n:'Coffre',cost:500,x:12,y:46.5,w:14},
+  {id:'torche',n:'Torche',cost:540,x:88,y:40.5,w:10},
+  {id:'chaine',n:'Chaînes',cost:580,x:89,y:48,w:12},
+  {id:'oeil',n:'Œil ancien',cost:650,x:90,y:62.5,w:10}]}
+];
+const SKINS=[
+ {id:'verre',n:'Verre',how:'free'},
+ {id:'laiton',n:'Laiton',how:'ess',cost:150},
+ {id:'os',n:'Os',how:'pack'},
+ {id:'ombre',n:'Ombre',how:'pack'}];
+const PRODUCTS=[
+ {id:'noads',n:'Sans pub',d:'Plus aucune pub. Annuler et Fiole + deviennent gratuits.',price:'3,99 €'},
+ {id:'decor',n:'Pack Décor gothique',d:'Fioles Os et Ombre, pour toujours.',price:'2,99 €'},
+ {id:'bourse',n:'Bourse d’essences',d:'150 essences.',price:'0,99 €'},
+ {id:'coffre',n:'Coffre d’essences',d:'600 essences.',price:'2,99 €'}];
+const DAILY=[10,15,20,25,30,40,60];
+
+let save={mode:'normal',prog:{},level:1,ess:0,owned:[],skins:['verre'],skin:'verre',noads:false,daily:{date:'',streak:0}};
+try{const s=localStorage.getItem('vialhollow-save');if(s)save=Object.assign(save,JSON.parse(s))}catch(e){}
+function persist(){save.prog=save.prog||{};save.prog[save.mode||'normal']=save.level;try{localStorage.setItem('vialhollow-save',JSON.stringify(save))}catch(e){}}
+
+let tubes=[],start=[],fog=[],hist=[],sel=-1,addedThisLevel=false,over=false,lastGain=0,doubled=false;
+let shopTab='echoppe',shopRoom=0,pending=null;
+const $=id=>document.getElementById(id);
+const allItems=()=>ROOMS.flatMap(r=>r.items);
+const roomDone=r=>r.items.every(i=>save.owned.includes(i.id));
+const roomOpen=k=>k===0||roomDone(ROOMS[k-1]);
+
+function fogCount(l){return MODES[save.mode||'normal'].fog(l)}
+function newLevel(){
+  tubes=genLevel(save.level);start=tubes.map(t=>t.slice());hist=[];sel=-1;addedThisLevel=false;over=false;
+  fog=[];const filled=tubes.map((t,i)=>t.length?i:-1).filter(i=>i>=0);shuffle(filled);
+  for(let k=0;k<fogCount(save.level)&&k<filled.length;k++)fog.push(filled[k]);
+  render()}
+function render(){
+  $('lvl').textContent='Niveau '+save.level;$('essN').textContent=save.ess;
+  const b=$('board');b.innerHTML='';b.dataset.skin=save.skin;
+  const bw=b.clientWidth-28,bh=b.clientHeight-28;let sc=1,per=6;
+  for(sc=1;sc>=0.45;sc-=0.025){per=Math.max(1,Math.floor((bw+12*sc)/(62*sc)));const rows=Math.ceil(tubes.length/per);if(rows*(166*sc+34*sc+14)<=bh+34*sc)break}
+  per=Math.ceil(tubes.length/Math.ceil(tubes.length/per));b.style.setProperty('--s',sc.toFixed(3));let rowEl=null;
+  tubes.forEach((t,i)=>{
+    if(i%per===0){rowEl=document.createElement('div');rowEl.className='shelf';b.appendChild(rowEl)}
+    const d=document.createElement('div');d.className='vial'+(i===sel?' sel':'')+(t.length===CAP&&t.every(x=>x===t[0])?' done':'');
+    d.setAttribute('role','button');d.setAttribute('aria-label','Fiole '+(i+1));d.tabIndex=0;
+    const g=document.createElement('div');g.className='glass';d.appendChild(g);
+    const l=document.createElement('div');l.className='liq';
+    t.forEach((c,k)=>{const e=document.createElement('div');const hidden=fog.includes(i)&&k<t.length-1;
+      if(hidden){e.className='cell fog';e.textContent='?'}else{e.className='cell';e.style.backgroundColor=COLORS[c];e.style.backgroundImage='url(img/liq'+c+'.jpg)';e.style.backgroundSize='100% 100%'}
+      l.appendChild(e)});
+    d.appendChild(l);
+    d.onclick=()=>tap(i);d.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tap(i)}};
+    rowEl.appendChild(d)});
+  $('bUndo').disabled=!hist.length;$('bAdd').disabled=addedThisLevel;
+  $('adUndo').innerHTML=save.noads?'gratuit':'pub';$('adAdd').innerHTML=save.noads?'gratuit':'pub';
+  const afford=allItems().some(it=>!save.owned.includes(it.id)&&save.ess>=it.cost&&roomOpen(ROOMS.findIndex(r=>r.items.includes(it))));
+  $('shopBadge').innerHTML=afford?'à acheter':'&nbsp;';
+  $('hint').textContent=(fog.length&&save.level<8?'La brume cache les couleurs sous la surface.':'')+''}
+function tap(i){
+  if(over)return;
+  if(sel<0){if(tubes[i].length){sel=i;render()}return}
+  if(sel===i){sel=-1;render();return}
+  if(canPour(tubes[sel],tubes[i])){
+    hist.push({tubes:tubes.map(t=>t.slice())});
+    pour(tubes,sel,i);sel=-1;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+    render();check()}
+  else{sel=tubes[i].length?i:-1;render()}}
+function check(){
+  if(isSolved(tubes)){over=true;win();return}
+  if(!hasMove(tubes)){over=true;setTimeout(()=>$('mStuck').classList.add('on'),250)}}
+function win(){
+  lastGain=10+2*colorsFor(save.level)+(hist.length<=colorsFor(save.level)*4?5:0);doubled=false;
+  save.ess+=lastGain;save.level+=1;persist();
+  $('winTxt').textContent='+'+lastGain+' essences. Le niveau '+save.level+' t’attend.';
+  const bd=$('bDouble');bd.style.display='block';bd.innerHTML='Doubler : +'+lastGain+(save.noads?'':' <small>pub</small>');
+  setTimeout(()=>{$('mWin').classList.add('on');render()},350)}
+function undo(){const h=hist.pop();if(!h)return;tubes=h.tubes;sel=-1;over=false;render()}
+function addVial(){if(addedThisLevel)return;tubes.push([]);addedThisLevel=true;over=false;render()}
+function reset(){tubes=start.map(t=>t.slice());hist=[];sel=-1;over=false;addedThisLevel=false;render()}
+
+function rewarded(cb){
+  if(save.noads){cb();return}
+  const m=$('mAd');let n=2;$('adCount').textContent=n;m.classList.add('on');
+  const iv=setInterval(()=>{n--;$('adCount').textContent=Math.max(n,0);if(n<=0){clearInterval(iv);m.classList.remove('on');cb()}},1000)}
+
+function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let dailyInfo=null;
+function dailyCheck(){
+  const now=new Date(),t=ds(now);if(save.daily.date===t)return;
+  const y=new Date(now);y.setDate(y.getDate()-1);
+  const streak=save.daily.date===ds(y)?save.daily.streak+1:1;
+  dailyInfo={t,streak,reward:DAILY[(streak-1)%7]};
+  $('dailyTxt').textContent=streak>1?'Jour '+streak+' de suite. Reviens demain pour une offrande plus grande.':'Une offrande t’attend à l’entrée de l’échoppe.';
+  const days=$('dailyDays');days.innerHTML='';
+  DAILY.forEach((v,k)=>{const d=document.createElement('div');const cur=(streak-1)%7;d.textContent=v;d.className=k<cur?'done':k===cur?'now':'';days.appendChild(d)});
+  $('bClaim').textContent='Récupérer +'+dailyInfo.reward;
+  $('bClaim2').innerHTML='Doubler : +'+(dailyInfo.reward*2)+(save.noads?'':' <small>pub</small>');
+  $('mDaily').classList.add('on')}
+function claimDaily(mult){save.ess+=dailyInfo.reward*mult;save.daily={date:dailyInfo.t,streak:dailyInfo.streak};persist();$('mDaily').classList.remove('on');render()}
+
+function shop(){
+  const body=$('shopBody');body.innerHTML='';
+  $('tEch').className=shopTab==='echoppe'?'on':'';$('tBou').className=shopTab==='boutique'?'on':'';
+  body.className=shopTab==='boutique'?'scroll':'';
+  if(shopTab==='echoppe'){
+    const r=document.createElement('div');r.className='rooms';
+    ROOMS.forEach((room,k)=>{const b=document.createElement('button');b.textContent=room.n;b.className=k===shopRoom?'on':'';b.disabled=!roomOpen(k);b.onclick=()=>{shopRoom=k;shop()};r.appendChild(b)});
+    body.appendChild(r);
+    const room=ROOMS[shopRoom];const n=room.items.filter(i=>save.owned.includes(i.id)).length;const p=n/room.items.length;
+    const wrap=document.createElement('div');wrap.className='sceneWrap';
+    const sc=document.createElement('div');sc.className='scene';
+    const bg=document.createElement('img');bg.className='bg';bg.src=room.bg;bg.alt=room.n;
+    bg.style.filter='brightness('+(0.78+0.5*p).toFixed(2)+') saturate('+(0.65+0.55*p).toFixed(2)+')';
+    sc.appendChild(bg);
+    const gl=document.createElement('div');gl.className='glow';gl.style.opacity=(p*0.9).toFixed(2);sc.appendChild(gl);
+    room.items.forEach(it=>{
+      if(save.owned.includes(it.id)){
+        const im=document.createElement('img');im.className='it';im.src='img/'+it.id+'.png';im.alt=it.n;
+        im.style.left=it.x+'%';im.style.top=it.y+'%';im.style.width=it.w+'%';sc.appendChild(im)}
+      else{const s=document.createElement('div');s.className='spot';s.style.left=it.x+'%';s.style.top=it.y+'%';s.style.width=Math.max(it.w*0.8,5)+'%';sc.appendChild(s)}});
+    wrap.appendChild(sc);body.appendChild(wrap);
+    const pr=document.createElement('div');pr.className='prog';
+    pr.innerHTML='<span>'+n+' / '+room.items.length+'</span><div class="bar"><i style="width:'+(p*100)+'%"></i></div><span>'+save.ess+' essences</span>';
+    body.appendChild(pr);
+    const tray=document.createElement('div');tray.className='tray';
+    const left=room.items.filter(i=>!save.owned.includes(i.id));
+    left.forEach(it=>{const can=save.ess>=it.cost;
+      const b=document.createElement('button');b.className=can?'can':'';
+      b.innerHTML='<img src="img/'+it.id+'.png" alt="">'+'<span>'+it.cost+'</span>';
+      b.setAttribute('aria-label',it.n+', '+it.cost+' essences');
+      b.onclick=()=>{if(!can)return;save.ess-=it.cost;save.owned.push(it.id);persist();render();shop()};
+      tray.appendChild(b)});
+    if(!left.length)tray.innerHTML='<div class="done">'+(shopRoom<ROOMS.length-1?'Pièce restaurée. La suivante est ouverte.':'Pièce restaurée. D’autres pièces arrivent bientôt.')+'</div>';
+    body.appendChild(tray);
+  }else{
+    body.insertAdjacentHTML('beforeend','<div class="sec" style="margin-top:4px">Achats</div>');
+    PRODUCTS.forEach(p=>{
+      const owned=(p.id==='noads'&&save.noads)||(p.id==='decor'&&save.skins.includes('os'));
+      const b=document.createElement('button');b.className='prod';b.disabled=owned;
+      b.innerHTML='<div><b>'+p.n+'</b><span class="d">'+(owned?'Déjà acheté. Merci !':p.d)+'</span></div><span class="pr">'+(owned?'✓':p.price)+'</span>';
+      b.onclick=()=>askBuy(p);body.appendChild(b)});
+    body.insertAdjacentHTML('beforeend','<div class="sec">Aspect des fioles</div>');
+    const g=document.createElement('div');g.className='skins';
+    SKINS.forEach(sk=>{const has=save.skins.includes(sk.id);const b=document.createElement('button');b.className='skin'+(save.skin===sk.id?' on':'');
+      b.innerHTML='<img src="img/vial_'+sk.id+'.png" alt="">'+sk.n+'<br><span style="color:var(--dim)">'+(has?(save.skin===sk.id?'utilisée':'choisir'):sk.how==='ess'?sk.cost+' ess.':'pack Décor')+'</span>';
+      b.onclick=()=>{if(has){save.skin=sk.id;persist();render();shop()}else if(sk.how==='ess'&&save.ess>=sk.cost){save.ess-=sk.cost;save.skins.push(sk.id);save.skin=sk.id;persist();render();shop()}};
+      g.appendChild(b)});
+    body.appendChild(g)}}
+function askBuy(p){pending=p;$('buyTxt').textContent=p.n+' pour '+p.price+'.';$('mBuy').classList.add('on')}
+function applyBuy(p){
+  if(p.id==='noads')save.noads=true;
+  if(p.id==='decor'){['os','ombre'].forEach(s=>{if(!save.skins.includes(s))save.skins.push(s)})}
+  if(p.id==='bourse')save.ess+=150;
+  if(p.id==='coffre')save.ess+=600;
+  persist();render();shop()}
+
+$('bUndo').onclick=()=>rewarded(undo);
+$('bAdd').onclick=()=>rewarded(addVial);
+$('bReset').onclick=reset;
+$('bShop').onclick=()=>{shopTab='echoppe';shop();$('mShop').classList.add('on')};
+$('tEch').onclick=()=>{shopTab='echoppe';shop()};
+$('tBou').onclick=()=>{shopTab='boutique';shop()};
+$('bShopClose').onclick=()=>$('mShop').classList.remove('on');
+$('bNext').onclick=()=>{$('mWin').classList.remove('on');newLevel()};
+$('bDouble').onclick=()=>{if(doubled)return;rewarded(()=>{doubled=true;save.ess+=lastGain;persist();$('bDouble').style.display='none';$('winTxt').textContent='+'+lastGain*2+' essences. Le niveau '+save.level+' t’attend.';render()})};
+$('bWinShop').onclick=()=>{$('mWin').classList.remove('on');shopTab='echoppe';shop();$('mShop').classList.add('on');newLevel()};
+$('bClaim').onclick=()=>claimDaily(1);
+$('bClaim2').onclick=()=>rewarded(()=>claimDaily(2));
+$('bBuyOk').onclick=()=>{$('mBuy').classList.remove('on');if(pending)applyBuy(pending);pending=null};
+$('bBuyNo').onclick=()=>{$('mBuy').classList.remove('on');pending=null};
+$('stUndo').onclick=()=>{$('mStuck').classList.remove('on');rewarded(undo)};
+$('stAdd').onclick=()=>{$('mStuck').classList.remove('on');rewarded(addVial)};
+$('stReset').onclick=()=>{$('mStuck').classList.remove('on');reset()};
+
+function boot(d){if(d&&d.save)save=d.save;newLevel();dailyCheck()}
+window.claude?.hot?.snapshot?.(()=>({save}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+
+/* Menu principal */
+function menuRefresh(){$('mEss').textContent=save.ess;const aff=allItems().some(it=>!save.owned.includes(it.id)&&save.ess>=it.cost&&roomOpen(ROOMS.findIndex(r=>r.items.includes(it))));$('mBadge').textContent=aff?'à acheter':''}
+function showMenu(screen){menuRefresh();$('mMain').style.display=screen==='diff'?'none':'flex';$('mDiff').style.display=screen==='diff'?'flex':'none';$('menu').classList.remove('off')}
+function buildDiff(){const L=$('diffList');L.innerHTML='';
+  Object.keys(MODES).forEach(k=>{const m=MODES[k];const lv=k===save.mode?save.level:((save.prog||{})[k]||1);
+    const nc=m.col(lv);const b=document.createElement('button');b.className='dcard';
+    let dots='';for(let i=0;i<Math.min(nc,16);i++)dots+='<u style="background:'+COLORS[i]+' url(img/liq'+i+'.jpg) center/cover"></u>';
+    b.innerHTML='<em>Niveau '+lv+'</em><b>'+m.n+'</b><i>'+dots+'</i><span>'+m.d+'</span>';
+    b.onclick=()=>{if(k!==save.mode){save.prog=save.prog||{};save.prog[save.mode]=save.level;save.mode=k;save.level=save.prog[k]||1;persist();newLevel()}$('menu').classList.add('off')};
+    L.appendChild(b)})}
+$('mPlay').onclick=()=>{buildDiff();showMenu('diff')};
+$('mBack').onclick=()=>showMenu('main');
+$('mShopB').onclick=()=>{shopTab='echoppe';shop();$('mShop').classList.add('on')};
+$('mDailyB').onclick=()=>dailyCheck();
+$('bShopClose').addEventListener('click',menuRefresh);
+$('bMenu').onclick=()=>showMenu('main');
+
+setTimeout(()=>{var e=document.getElementById("splash");if(e)e.classList.add("off")},2600);
+</script>
+<style id="kit">
+header{border:0;align-items:center;padding:8px 0 4px}
+.ban{width:236px;height:84px;background:url(img/k_title.png) center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:2px}
+.ban h1{font-size:23px;letter-spacing:.08em;text-shadow:0 1px 8px #000}
+.ban .sub{font-size:11px;margin-top:2px;color:#d9b98a}
+.ess{width:70px;height:70px;border:0;border-radius:0;padding:0;background:url(img/k_pill.png) center/100% 100% no-repeat;flex-direction:column;justify-content:center;gap:0;font-size:15px;color:#ffe2a8}
+.ess img{width:24px;height:24px}
+nav{gap:6px}
+nav button{border:0;border-radius:0;background:url(img/k_slot.png) center/100% 100% no-repeat;padding:14px 6px 12px;min-height:84px;justify-content:center;color:#ecd9b6;text-shadow:0 1px 3px #000}
+nav button:active{filter:brightness(1.25);background:url(img/k_slot.png) center/100% 100% no-repeat}
+.card,.shopCard{background:url(img/k_panel.png) center/100% 100% no-repeat;border:0;border-radius:0;color:#2a1a10;padding:58px 62px}
+.shopCard{padding:56px 62px 52px}
+#mShop{padding:2px!important}
+.card h2,.shopCard h2{color:#2a1608;font-size:22px}
+.card p{color:#4d3920}
+.btn{border:0;border-radius:0;background:url(img/k_btn.png) center/100% 100% no-repeat;color:#2a1305;padding:22px 16px;font-size:18px;font-weight:700;text-shadow:0 1px 0 rgba(255,225,160,.5)}
+.btn small{color:#5a2a05}
+.btn.alt small{color:#d9b98a}
+.card,.shopCard{box-shadow:none!important;filter:drop-shadow(0 10px 22px rgba(0,0,0,.7))}
+.btn.alt{background:url(img/k_btn2.png) center/100% 100% no-repeat;color:#e8d3a8;font-weight:400;text-shadow:0 1px 3px #000;padding:20px 16px;margin-top:4px}
+.tabs button,.rooms button{border:0;border-radius:0;background:url(img/k_tab.png) center/100% 100% no-repeat;color:#bfa77c;padding:14px 6px}
+.tabs button.on,.rooms button.on{background:url(img/k_tab.png) center/100% 100% no-repeat;color:#ffe2a8;filter:brightness(1.35) saturate(1.2)}
+.rooms button[disabled]{opacity:.5}
+.shopTop .x{border:0;border-radius:0;background:url(img/k_tab.png) center/100% 100% no-repeat;color:#e8d3a8;padding:12px 18px}
+.days div{border:0;border-radius:0;background:url(img/k_slot.png) center/100% 100% no-repeat;color:#bfa77c;padding:12px 0}
+.days div.done{color:#e8d3a8}.days div.now{color:#ffcf7a;filter:brightness(1.3)}
+.prod{background:#2a1a16 url(img/k_btn2.png) center/100% 100% no-repeat;border:0;border-radius:0;padding:20px 22px;color:#ecd9b6}
+.prod span.d{color:#bfa77c}
+.skin{border:0;border-radius:0;background:url(img/k_slot.png) center/100% 100% no-repeat;color:#ecd9b6;padding:14px 4px}
+.tray button{background:#1c1220;color:#cdb68a}
+.sec{color:#5a4630}
+.prog{color:#4d3920}
+.bar{background:#3b2a1a}
+.hint{color:#e0cba2}
+</style>
+<style id="menucss">
+#menu{position:fixed;inset:0;z-index:50;background:#120b17 url(img/bg_board.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:auto}
+#menu::before{content:"";position:fixed;inset:0;background:linear-gradient(rgba(10,6,14,.55),rgba(10,6,14,.82));pointer-events:none}
+#menu.off{display:none}
+.modal{z-index:60!important}
+.mcol{position:relative;width:100%;max-width:360px;padding:18px 24px;display:flex;flex-direction:column;gap:6px}
+.mlogo{width:100%;max-width:300px;align-self:center;margin-bottom:6px}
+.mtitle{font-family:var(--display);font-weight:400;text-align:center;letter-spacing:.06em;margin:0 0 6px;font-size:24px}
+.mess{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:8px;color:#ecd9b6}
+.mess img{width:22px;height:22px}
+.dcard{display:block;width:100%;text-align:left;border:0;background:url(img/k_btn2.png) center/100% 100% no-repeat;padding:20px 30px 18px;color:#ecd9b6;margin-bottom:2px}
+.dcard b{display:block;font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.05em;color:#ffe2a8}
+.dcard span{display:block;font-size:12.5px;color:#bfa77c;line-height:1.3;margin-top:2px}
+.dcard i{display:flex;gap:3px;margin:6px 0 2px;font-style:normal}
+.dcard i u{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.dcard em{font-style:normal;float:right;color:#ffcf7a;font-size:12px;margin-top:-2px}
+nav{grid-template-columns:repeat(5,1fr)}
+nav button{padding:12px 2px 10px;font-size:12px}
+</style>
+</body>
+</html>
