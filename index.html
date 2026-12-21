@@ -169,7 +169,7 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
   <p id="winTxt"></p>
   <button class="btn" id="bNext">Niveau suivant</button>
   <button class="btn alt" id="bDouble"></button>
-  <button class="btn alt" id="bWinShop">Visiter l'échoppe</button>
+  <button class="btn alt" id="bWinShop">Visiter l’échoppe</button>
 </div></div>
 
 <div class="modal" id="mDaily"><div class="card">
@@ -181,7 +181,7 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 </div></div>
 
 <div class="modal" id="mShop" style="padding:10px"><div class="shopCard">
-  <div class="shopTop"><h2>L'échoppe</h2><button class="x" id="bShopClose">Fermer</button></div>
+  <div class="shopTop"><h2>L’échoppe</h2><button class="x" id="bShopClose">Fermer</button></div>
   <div class="tabs"><button id="tEch" class="on">Décor</button><button id="tBou">Boutique</button></div>
   <div id="shopBody"></div>
 </div></div>
@@ -189,15 +189,15 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 <div class="modal" id="mBuy"><div class="card">
   <h2>Achat simulé</h2>
   <p id="buyTxt"></p>
-  <p style="font-size:12.5px">Dans le vrai jeu, cette fenêtre est celle de l'App Store ou de Google Play. Rien n'est débité ici.</p>
+  <p style="font-size:16px">Dans le vrai jeu, cette fenêtre est celle de l’App Store ou de Google Play. Rien n’est débité ici.</p>
   <button class="btn" id="bBuyOk">Valider</button>
   <button class="btn alt" id="bBuyNo">Annuler</button>
 </div></div>
 
 <div class="modal" id="mAd"><div class="card" style="text-align:center">
   <h2>Pub simulée</h2>
-  <p>Dans le vrai jeu, une vidéo récompensée de 15 à 30 s s'afficherait ici.</p>
-  <p id="adCount" style="font-size:30px;color:var(--ember);font-family:var(--display)">2</p>
+  <p>Dans le vrai jeu, une vidéo récompensée de 15 à 30 s s’afficherait ici.</p>
+  <p id="adCount" style="font-size:30px;color:#8a3d08;font-weight:700;font-family:var(--display)">2</p>
 </div></div>
 
 <div class="modal" id="mStuck"><div class="card">
@@ -353,7 +353,7 @@ function render(){
   $('bUndo').disabled=!hist.length;$('bAdd').disabled=addedThisLevel;
   $('adUndo').innerHTML=save.noads?'gratuit':'pub';$('adAdd').innerHTML=save.noads?'gratuit':'pub';
   const afford=allItems().some(it=>!save.owned.includes(it.id)&&save.ess>=it.cost&&roomOpen(ROOMS.findIndex(r=>r.items.includes(it))));
-  $('shopBadge').innerHTML=afford?'à acheter':'&nbsp;';
+  $('shopBadge').innerHTML=afford?'dispo':'&nbsp;';
   $('hint').textContent=(fog.length&&save.level<8?'La brume cache les couleurs sous la surface.':'')+''}
 function tap(i){
   if(over)return;
@@ -498,7 +498,7 @@ $('bMenu').onclick=()=>showMenu('main');
 
 (function(){
 var sp=document.getElementById("splash");if(!sp)return;
-var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png font.png".split(" ");
+var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png".split(" ");
 for(var i=0;i<16;i++)files.push("liq"+i+".jpg");
 for(var j=0;j<16;j++)files.push("sym"+j+".png");
 var tips=["Verse une fiole dans une autre de même couleur.","Une fiole vide est toujours ta meilleure alliée.","La brume cache les couleurs : retiens bien chaque fiole.","Les essences restaurent l’échoppe, pièce après pièce.","Pas d’issue ? Annule un coup ou ajoute une fiole."];
@@ -565,19 +565,29 @@ function dailyBoard(date){const r=rng('vialhollow-'+date);const n=9+Math.floor(r
  const rivals=['Maëlys la Sombre','Orvane','Sélène','Corvin le Cendré','Ysolde','Baldric','Nyx','Thessaly','Garrick'].map(nm=>({n:nm,m:par+1+Math.floor(r()*(par*0.8+3))})).sort((a,b)=>a.m-b.m);
  return{tubes:t,fog:filled.slice(0,2),par,rivals}}
 /* --- nouvelle partie --- */
+/* La partie en cours est gardée : fermer le jeu ou changer de mode ne la perd plus. */
+function saveCur(){if(ctx.kind!=='level')return;save.cur=save.cur||{};
+  save.cur[save.mode]={l:save.level,t:tubes,s:start,f:fog,m:moves,a:addedThisLevel,k:ctx.limit,x:!!ctx.extra,h:hist.slice(-12)};persist()}
 function newLevel(){
   ['mDCM','mWin','mStuck'].forEach(i=>{const e=document.getElementById(i);e&&e.classList.remove('on')});
+  cutAnim();sel=-1;over=false;
   const l=save.level,ty=levelType(l);ctx={kind:'level',type:ty,limit:0};
+  const c=save.cur&&save.cur[save.mode];
+  if(c&&c.l===l&&Array.isArray(c.t)&&Array.isArray(c.s)){
+    tubes=c.t.map(t=>t.slice());start=c.s.map(t=>t.slice());fog=c.f||[];moves=c.m||0;addedThisLevel=!!c.a;hist=c.h||[];ctx.limit=c.k||0;ctx.extra=!!c.x;
+    if(isSolved(tubes)||!hasMove(tubes)||(ctx.limit&&moves>=ctx.limit))reset();
+    render();tutStart();return}
   if(ty==='one')tubes=genOne(l);else tubes=genLevel(l);
-  start=tubes.map(t=>t.slice());hist=[];sel=-1;addedThisLevel=false;over=false;moves=0;
+  start=tubes.map(t=>t.slice());hist=[];addedThisLevel=false;moves=0;
   fog=[];const filled=tubes.map((t,i)=>t.length?i:-1).filter(i=>i>=0);shuffle(filled);
   const fc=ty==='boss'?filled.length-1:fogCount(l);for(let k=0;k<fc&&k<filled.length;k++)fog.push(filled[k]);
   if(ty==='moves'||ty==='boss'){const sl=solveLen(tubes,40000);const base=sl||colorsFor(l)*4+4;ctx.limit=Math.ceil(base*(ty==='boss'?1.45:1.28))+2}
-  render();chapterBanner();tutStart()}
+  saveCur();render();bannerDue=true;chapterBanner();tutStart()}
+let bannerDue=false;
 function startDaily(){
   const d=dailyBoard(ds(new Date()));ctx={kind:'daily',type:null,limit:0,info:d,date:ds(new Date())};
   tubes=d.tubes.map(t=>t.slice());start=tubes.map(t=>t.slice());fog=d.fog.slice();hist=[];sel=-1;addedThisLevel=false;over=false;moves=0;
-  $('menu').classList.add('off');render()}
+  cutAnim();$('menu').classList.add('off');render()}
 /* --- rendu : légendes --- */
 const _render=render;
 render=function(){_render();
@@ -601,22 +611,29 @@ function animatePour(from,to,done){
   snd('pour');setTimeout(done,330)}
 function flashFill(to){const v=$('board').querySelectorAll('.vial')[to];if(!v)return;const cs=v.querySelectorAll('.liq .cell');const c=cs[cs.length-1];if(c){c.style.animation='riseIn .3s ease-out'}}
 /* --- logique de jeu --- */
+let playTok=0;
+function cutAnim(){playTok++;animBusy=false}
 function tap(i){
   if(over||animBusy)return;
   if(sel<0){if(tubes[i].length){sel=i;snd('sel');render()}return}
   if(sel===i){sel=-1;render();return}
   if(canPour(tubes[sel],tubes[i])){
-    const from=sel,to=i;animBusy=true;
+    const from=sel,to=i,tok=playTok;animBusy=true;
     animatePour(from,to,()=>{
+      if(tok!==playTok)return;
       hist.push({tubes:tubes.map(t=>t.slice())});pour(tubes,from,to);moves++;sel=-1;
       try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}
-      render();flashFill(to);animBusy=false;tutAfterPour();check()})}
+      render();flashFill(to);animBusy=false;tutAfterPour();saveCur();check()})}
   else{snd('err');sel=tubes[i].length?i:-1;render()}}
 function check(){
   if(isSolved(tubes)){over=true;win();return}
   if(ctx.limit&&moves>=ctx.limit){over=true;snd('fail');stuckText(true);setTimeout(()=>$('mStuck').classList.add('on'),250);return}
   if(!hasMove(tubes)){over=true;snd('fail');stuckText(false);setTimeout(()=>$('mStuck').classList.add('on'),250)}}
-function stuckText(lim){const m=$('mStuck');m.querySelector('h2').textContent=lim?'Plus de coups':'Plus de coup possible';m.querySelector('p').textContent=lim?'Tu as utilisé tous tes coups. Annule un coup ou recommence le niveau.':'Les fioles sont bloquées. Annule un coup, ajoute une fiole ou recommence le niveau.'}
+let stuckLim=false;
+function stuckText(lim){stuckLim=lim;const m=$('mStuck');m.querySelector('h2').textContent=lim?'Plus de coups':'Fioles bloquées';
+  const can=lim?!ctx.extra:!addedThisLevel,pub=save.noads?'':' <small>pub</small>';
+  $('stAdd').style.display=can?'':'none';$('stAdd').innerHTML=(lim?'5 coups de plus':'Ajouter une fiole')+pub;$('stUndo').innerHTML='Annuler un coup'+pub;
+  m.querySelector('p').textContent=lim?(can?'Tu as utilisé tous tes coups. Prends-en 5 de plus ou recommence.':'Tu as utilisé tous tes coups. Annule le dernier ou recommence.'):(can?'Plus aucun versement possible. Annule un coup ou ajoute une fiole.':'Plus aucun versement possible. Annule un coup ou recommence.')}
 function win(){
   if(ctx.kind==='daily'){dailyWin();return}
   const L=save.level,n=colorsFor(L);let gain=10+2*n+(moves<=n*3?5:0);if(ctx.type)gain=Math.round(gain*1.5);
@@ -628,13 +645,17 @@ function win(){
   snd(chapEnd?'chap':'win');try{navigator.vibrate&&navigator.vibrate([30,50,30,50,60])}catch(e){}
   confetti(chapEnd?260:150);
   setTimeout(()=>{$('mWin').classList.add('on');render()},900)}
-const _undo=undo;undo=function(){if(!hist.length)return;_undo();moves=Math.max(0,moves-1);over=false;render()};
-const _reset=reset;reset=function(){moves=0;_reset()};
+const _undo=undo;undo=function(){if(!hist.length)return;cutAnim();_undo();moves=Math.max(0,moves-1);over=false;saveCur();render()};
+const _addVial=addVial;addVial=function(){if(addedThisLevel)return;cutAnim();sel=-1;_addVial();saveCur()};
+const _reset=reset;reset=function(){cutAnim();moves=0;_reset();saveCur()};
 $('bUndo').onclick=()=>rewarded(undo);$('bReset').onclick=reset;
 $('stUndo').onclick=()=>{$('mStuck').classList.remove('on');rewarded(undo)};
 $('stReset').onclick=()=>{$('mStuck').classList.remove('on');reset()};
+$('bAdd').onclick=()=>rewarded(addVial);
+$('stAdd').onclick=()=>{$('mStuck').classList.remove('on');rewarded(()=>{if(stuckLim){ctx.limit+=5;ctx.extra=true;over=false;saveCur();render()}else addVial()})};
 /* --- chapitres : bannière --- */
-function chapterBanner(){if(ctx.kind!=='level'||save.level%10!==1)return;
+function chapterBanner(){if(!bannerDue)return;if(ctx.kind!=='level'||save.level%10!==1){bannerDue=false;return}
+  if(!$('menu').classList.contains('off'))return;bannerDue=false;
   let b=$('chap');if(!b){b=document.createElement('div');b.id='chap';document.body.appendChild(b)}
   b.innerHTML='';const a=document.createElement('div');a.textContent='Chapitre '+chapOf(save.level);const c=document.createElement('div');c.className='cn';c.textContent=chapName(save.level);b.appendChild(a);b.appendChild(c);
   b.classList.remove('show');void b.offsetWidth;b.classList.add('show');snd('chap')}
@@ -710,6 +731,7 @@ function tutUpdate(){
 #tutBub button{margin-top:6px;border:0;background:none;color:#d9b98a;font-size:12px;text-decoration:underline;pointer-events:auto}
 `;document.head.appendChild(st)})();
 /* démarrage : remplace le premier niveau déjà lancé */
+new MutationObserver(()=>{if($('menu').classList.contains('off'))chapterBanner()}).observe($('menu'),{attributes:true,attributeFilter:['class']});
 newLevel();
 </script>
 <style id="kit">
@@ -842,7 +864,7 @@ nav img{width:34px;height:34px}
 .days div{font:700 14px Cinzel,serif;color:#e3cf9f;text-shadow:0 2px 3px #000}
 .dcard b{font:700 19px Cinzel,serif;color:#ffe2a0;white-space:nowrap}
 .dcard span{font:500 16px/1.25 Alegreya,serif;color:#e8d6ac}
-.dcard em{font:700 14px Cinzel,serif;color:#ffcf7a}
+.dcard em{font:700 14px Cinzel,serif;color:#ffcf7a;margin-top:4px}
 .dcrow{font:500 17px Alegreya,serif;color:#2b1a0c;padding:6px 10px!important;margin:0 4px}
 .dcrow.me{font-weight:700}
 #chap{font:700 28px Cinzel,serif;color:#ffe2a0;text-shadow:0 2px 6px #000}#chap .cn{font:600 19px Cinzel,serif;color:#f6e8c8}
@@ -851,6 +873,15 @@ nav img{width:34px;height:34px}
 #splash .sMsg{font:700 20px Cinzel,serif;color:#ffe2a0;text-shadow:0 2px 6px #000}
 #splash .sTip{font:500 17px/1.3 Alegreya,serif;color:#f6ead0;text-shadow:0 2px 4px #000}
 .cell.fog{font:700 16px Cinzel,serif}
+.ad{font-size:14px;letter-spacing:.02em;text-transform:none}
+.ban h1,.ban .sub{width:80%;text-align:center}
+.shopTop h2{flex:1;text-align:left!important}
+#mShop:not(.bgmode) .shopTop h2,#mShop:not(.bgmode) .sec{color:#3a1f08;text-shadow:0 1px 0 rgba(255,240,200,.5)}
+#mShop:not(.bgmode) .shopCard{padding-top:80px;padding-bottom:72px}
+#mShop:not(.bgmode) #shopBody{overflow-y:auto}
+.prod{background-color:transparent!important}
+.rooms button{min-width:138px!important;padding:12px 28px!important}
+.dcard{padding:20px 38px 18px}
 .fit-wrap{white-space:normal!important;line-height:1.1}
 .skins{grid-template-columns:repeat(2,1fr)!important}.skin{padding:16px 10px!important}
 @media(max-width:340px){.mrow{flex-direction:column;gap:0}}
