@@ -7,9 +7,6 @@
 <link rel="icon" href="icon_192.png">
 <link rel="apple-touch-icon" href="icon_192.png">
 <meta name="claude:search" content="Vialhollow est un jeu de tri de liquides (sort puzzle) en ambiance gothique : on verse des fioles d'alchimie jusqu'à ce que chaque fiole n'ait plus qu'une couleur. Les essences gagnées servent à restaurer trois pièces en ruine d'une échoppe de sorcier, objet par objet. Prototype jouable sur mobile avec boutique, offrande quotidienne et pubs simulées, proche de Water Sort Puzzle.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica+SC&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* Plan : mur de pierre en fond, fioles en verre peint, échoppe en ruine qui se remplit objet par objet. */
 :root{
@@ -36,6 +33,10 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #splash .sBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a4a1a,#ffb347 60%,#fff0b8);box-shadow:0 0 12px #ff9a3c;transition:width .25s ease-out}
 #splash .sTip{min-height:30px;color:#d8c49a}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f0b14">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Vialhollow">
 </head>
 <body>
 <div id="splash"><img class="sBg" src="img/load.jpg" alt=""><img class="sLogo" src="img/logo_t.png" alt="Vialhollow"><div class="sLow"><div class="sMsg" id="sMsg">Chargement…</div><div class="sBar"><i id="sFill"></i></div><div class="sTip" id="sTip"></div></div></div>
@@ -45,8 +46,9 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
  <button class="btn alt" id="mShopB">L’échoppe <small id="mBadge"></small></button>
  <button class="btn alt" id="mDailyB">Offrande du jour</button>
  <button class="btn alt" id="mDC">Défi du jour <small id="mDCV"></small></button>
- <div class="mrow"><button class="btn alt" id="mSym">Symboles : <small id="mSymV">non</small></button><button class="btn alt" id="mSnd">Son : <small id="mSndV">oui</small></button></div>
+ <div class="mrow"><button class="btn alt" id="mSym">Symboles<small id="mSymV">non</small></button><button class="btn alt" id="mSnd">Sons<small id="mSndV">oui</small></button><button class="btn alt" id="mMus">Musique<small id="mMusV">oui</small></button></div>
  <div class="mess"><img src="img/ico_ess.png" alt=""><span id="mEss">0</span> essences</div>
+ <button id="mInst" hidden>Installer le jeu</button>
 </div>
 <div class="mcol" id="mDiff" style="display:none">
  <h2 class="mtitle">Choisis ta maîtrise</h2>
@@ -62,6 +64,7 @@ h1{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:.06e
 .ess img{width:20px;height:20px}
 </style>
 <header>
+  <button id="bMenu" aria-label="Menu"><img src="img/ico_coin.png" alt=""><span>Menu</span></button>
   <div class="ban"><h1>Vialhollow</h1><div class="sub" id="lvl">Niveau 1</div></div>
   <div class="ess"><img src="img/ico_ess.png" alt=""><span id="essN">0</span></div>
 </header>
@@ -100,9 +103,9 @@ nav svg{width:22px;height:22px;stroke:var(--bone);fill:none;stroke-width:1.6;str
 .ad{font-size:10px;letter-spacing:.08em;color:var(--ember);text-transform:uppercase}
 </style>
 <nav>
-  <button id="bMenu"><img src="img/ico_coin.png" alt="">Menu<span class="ad">&nbsp;</span></button>
   <button id="bUndo"><img src="img/ico_undo.png" alt="">Annuler<span class="ad" id="adUndo">pub</span></button>
   <button id="bAdd"><img src="img/ico_add.png" alt="">Fiole +<span class="ad" id="adAdd">pub</span></button>
+  <button id="bHint"><img src="img/orbe.png" alt="">Indice<span class="ad" id="adHint">pub</span></button>
   <button id="bReset"><img src="img/ico_reset.png" alt="">Refaire<span class="ad">&nbsp;</span></button>
   <button id="bShop"><img src="img/ico_shop.png" alt="">Échoppe<span class="ad" id="shopBadge">&nbsp;</span></button>
 </nav>
@@ -498,7 +501,7 @@ $('bMenu').onclick=()=>showMenu('main');
 
 (function(){
 var sp=document.getElementById("splash");if(!sp)return;
-var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png".split(" ");
+var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png orbe.png".split(" ");
 for(var i=0;i<16;i++)files.push("liq"+i+".jpg");
 for(var j=0;j<16;j++)files.push("sym"+j+".png");
 var tips=["Verse une fiole dans une autre de même couleur.","Une fiole vide est toujours ta meilleure alliée.","La brume cache les couleurs : retiens bien chaque fiole.","Les essences restaurent l’échoppe, pièce après pièce.","Pas d’issue ? Annule un coup ou ajoute une fiole."];
@@ -535,13 +538,34 @@ function snd(k){if(save.snd===false)return;const a=ac();if(!a)return;const t=a.c
  else if(k==='ui')tone(420,t,.05,'triangle',.07)}catch(e){}}
 document.addEventListener('pointerdown',()=>{if(save.snd!==false)ac()},{once:true});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,nav button,.tabs button,.rooms button'))snd('ui')},true);
+/* --- musique d'ambiance, générée : nappes graves et notes de harpe éparses --- */
+const CHORDS=[[146.83,220,261.63,349.23],[116.54,174.61,233.08,293.66],[98,196,233.08,293.66],[110,164.81,220,293.66]];
+const HARP=[293.66,349.23,392,440,523.25,587.33,698.46];
+let mus=null;
+function musGraph(a){const out=a.createGain();out.gain.value=0;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;const pad=a.createGain();pad.gain.value=.5;pad.connect(lp);lp.connect(out);
+ const harp=a.createGain();harp.gain.value=.5;const dl=a.createDelay(1);dl.delayTime.value=.46;const fb=a.createGain();fb.gain.value=.42;const wet=a.createGain();wet.gain.value=.5;
+ harp.connect(out);harp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(out);out.connect(a.destination);return{out,pad,harp}}
+function musBar(a,g,t,n){const L=10;
+ CHORDS[n%4].forEach((f,i)=>[-4,4].forEach(d=>{const o=a.createOscillator(),e=a.createGain();o.type=i?'triangle':'sine';o.frequency.value=f;o.detune.value=d;
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.09,t+3.5);e.gain.setValueAtTime(.09,t+L-1);e.gain.linearRampToValueAtTime(0,t+L+3);o.connect(e);e.connect(g.pad);o.start(t);o.stop(t+L+3.1)}));
+ for(let b=0;b<8;b++){if(Math.random()>.45)continue;const tt=t+b*1.25+Math.random()*.08,f=HARP[Math.floor(Math.random()*HARP.length)],o=a.createOscillator(),e=a.createGain();o.type='triangle';o.frequency.value=f;
+  e.gain.setValueAtTime(0,tt);e.gain.linearRampToValueAtTime(.12,tt+.012);e.gain.exponentialRampToValueAtTime(.0005,tt+2.2);o.connect(e);e.connect(g.harp);o.start(tt);o.stop(tt+2.3)}}
+const MUSVOL=.5;
+function musStart(){if(save.mus===false||document.hidden)return;const a=ac();if(!a)return;
+ if(!mus){mus=musGraph(a);mus.next=a.currentTime+.1;mus.n=0;mus.iv=setInterval(()=>{if(AC.state!=='running')return;if(mus.next<AC.currentTime)mus.next=AC.currentTime+.1;while(mus.next<AC.currentTime+3){musBar(AC,mus,mus.next,mus.n++);mus.next+=10}},700)}
+ musVol(MUSVOL,2)}
+function musVol(v,d){if(!mus)return;const g=mus.out.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+d)}
+function musStop(){if(!mus)return;clearInterval(mus.iv);const m=mus;musVol(0,.6);mus=null;setTimeout(()=>m.out.disconnect(),800)}
+['pointerdown','click'].forEach(e=>document.addEventListener(e,()=>{if(!mus)musStart()},true));
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+new MutationObserver(()=>musVol($('mAd').classList.contains('on')||save.mus===false?0:MUSVOL,.4)).observe($('mAd'),{attributes:true,attributeFilter:['class']});
 /* --- confettis --- */
 function confetti(n){const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none';c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);const g=c.getContext('2d');
  const P=[];for(let i=0;i<(n||150);i++)P.push({x:c.width/2+(Math.random()-.5)*80,y:c.height*0.45,vx:(Math.random()-.5)*11,vy:-Math.random()*13-3,r:3+Math.random()*4,col:COLORS[Math.floor(Math.random()*COLORS.length)],rot:Math.random()*6,vr:(Math.random()-.5)*.4});
  let f=0;(function step(){g.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.992;p.rot+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.col;g.globalAlpha=Math.max(0,1-f/110);g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()});if(++f<115)requestAnimationFrame(step);else c.remove()})()}
 /* --- niveaux : types, solveur, graine --- */
 function levelType(l){if(l<5)return null;if(l%10===0)return 'boss';if(l%5===0)return Math.floor(l/10)%2===0?'moves':'one';return null}
-const TYPE_TXT={moves:'Niveau spécial : coups limités.',one:'Niveau spécial : une seule fiole vide.',boss:'Niveau du chapitre : brume totale et coups limités.'};
+const TYPE_TXT={moves:'Coups limités :',one:'Niveau spécial : une seule fiole vide.',boss:'Brume totale, coups limités :'};
 function solveLen(t0,cap){let best=null,nodes=0;const seen=new Map();
  function key(s){return s.map(t=>t.join(',')).sort().join('|')}
  function dfs(s,d){if(best!==null&&d>=best)return;if(isSolved(s)){best=d;return}if(++nodes>cap)return;
@@ -567,21 +591,22 @@ function dailyBoard(date){const r=rng('vialhollow-'+date);const n=9+Math.floor(r
 /* --- nouvelle partie --- */
 /* La partie en cours est gardée : fermer le jeu ou changer de mode ne la perd plus. */
 function saveCur(){if(ctx.kind!=='level')return;save.cur=save.cur||{};
-  save.cur[save.mode]={l:save.level,t:tubes,s:start,f:fog,m:moves,a:addedThisLevel,k:ctx.limit,x:!!ctx.extra,h:hist.slice(-12)};persist()}
+  save.cur[save.mode]={l:save.level,t:tubes,s:start,f:fog,m:moves,a:addedThisLevel,k:ctx.limit,x:!!ctx.extra,u:!!ctx.fu,h:hist.slice(-12)};persist()}
 function newLevel(){
   ['mDCM','mWin','mStuck'].forEach(i=>{const e=document.getElementById(i);e&&e.classList.remove('on')});
   cutAnim();sel=-1;over=false;
   const l=save.level,ty=levelType(l);ctx={kind:'level',type:ty,limit:0};
   const c=save.cur&&save.cur[save.mode];
   if(c&&c.l===l&&Array.isArray(c.t)&&Array.isArray(c.s)){
-    tubes=c.t.map(t=>t.slice());start=c.s.map(t=>t.slice());fog=c.f||[];moves=c.m||0;addedThisLevel=!!c.a;hist=c.h||[];ctx.limit=c.k||0;ctx.extra=!!c.x;
+    tubes=c.t.map(t=>t.slice());start=c.s.map(t=>t.slice());fog=c.f||[];moves=c.m||0;addedThisLevel=!!c.a;hist=c.h||[];ctx.limit=c.k||0;ctx.extra=!!c.x;ctx.fu=!!c.u;
     if(isSolved(tubes)||!hasMove(tubes)||(ctx.limit&&moves>=ctx.limit))reset();
     render();tutStart();return}
-  if(ty==='one')tubes=genOne(l);else tubes=genLevel(l);
+  /* on ne garde qu'un plateau dont on connaît une solution complète */
+  let sol=null;for(let k=0;k<6&&!sol;k++){tubes=ty==='one'?genOne(l):genLevel(l);sol=findPath(tubes)}
   start=tubes.map(t=>t.slice());hist=[];addedThisLevel=false;moves=0;
   fog=[];const filled=tubes.map((t,i)=>t.length?i:-1).filter(i=>i>=0);shuffle(filled);
   const fc=ty==='boss'?filled.length-1:fogCount(l);for(let k=0;k<fc&&k<filled.length;k++)fog.push(filled[k]);
-  if(ty==='moves'||ty==='boss'){const sl=solveLen(tubes,40000);const base=sl||colorsFor(l)*4+4;ctx.limit=Math.ceil(base*(ty==='boss'?1.45:1.28))+2}
+  if(ty==='moves'||ty==='boss'){const base=sol?sol.length:colorsFor(l)*5;ctx.limit=Math.ceil(base*(ty==='boss'?1.45:1.28))+2}
   saveCur();render();bannerDue=true;chapterBanner();tutStart()}
 let bannerDue=false;
 function startDaily(){
@@ -594,11 +619,35 @@ render=function(){_render();
   if(ctx.kind==='daily')$('lvl').textContent='Défi du jour';else $('lvl').textContent='Chap. '+chapOf(save.level)+' · Niveau '+save.level;
   let h=null;
   if(ctx.kind==='daily')h='Même plateau pour tous. Coups : '+moves;
-  else if(ctx.limit)h=(TYPE_TXT[ctx.type]||'')+' Coups : '+moves+' / '+ctx.limit;
+  else if(ctx.limit)h=(TYPE_TXT[ctx.type]||'')+' '+moves+' / '+ctx.limit;
   else if(ctx.type==='one')h=TYPE_TXT.one;
   if(tut&&tut.step<2)h='';
+  $('adUndo').textContent=undoFree()?'gratuit':'pub';$('adHint').textContent=save.noads?'gratuit':'pub';
+  $('bHint').disabled=ctx.kind==='daily';
+  if(hintMsg)h=hintMsg;
+  if(hintMv){const v=$('board').querySelectorAll('.vial');v[hintMv[0]]&&v[hintMv[0]].classList.add('hA');v[hintMv[1]]&&v[hintMv[1]].classList.add('hB')}
   if(h!==null)$('hint').textContent=h;
   tutUpdate()};
+/* --- indice : premier coup d'un chemin gagnant ; la suite du chemin est gardée --- */
+let hintMv=null,hintMsg='',hintPath=[],hintKey='';
+const keyOf=t=>t.map(x=>x.join(',')).join('|');
+function findPath(t0){let b=findOnce(t0,40000,0);for(let k=0;!b&&k<10;k++)b=findOnce(t0,12000,6);return b}
+function findOnce(t0,cap,noise){let best=null,nodes=0;const seen=new Map();
+ const dfs=(s,p)=>{if(best&&p.length>=best.length)return;if(isSolved(s)){best=p;return}if(++nodes>cap)return;
+  const k=s.map(t=>t.join(',')).sort().join('|'),pv=seen.get(k);if(pv!==undefined&&pv<=p.length)return;seen.set(k,p.length);
+  const mv=[];for(let i=0;i<s.length;i++){if(!s[i].length)continue;for(let j=0;j<s.length;j++){if(i===j||!canPour(s[i],s[j]))continue;if(!s[j].length&&s[i].every(x=>x===s[i][0]))continue;
+    const q=topRun(s[i]);mv.push([(s[j].length?10:0)+q+(s[j].length&&s[j].length+q===CAP?8:0)+(s[i].length===q?4:0)+Math.random()*noise,i,j])}}
+  mv.sort((a,b)=>b[0]-a[0]);for(const m of mv){const n=s.map(t=>t.slice());pour(n,m[1],m[2]);dfs(n,p.concat([[m[1],m[2]]]));if(nodes>cap)return}};
+ dfs(t0.map(t=>t.slice()),[]);return best}
+function clearHint(){hintMv=null;hintMsg=''}
+function askHint(){
+  if(over||animBusy||hintMv||ctx.kind==='daily')return;if(tut)tutEnd();
+  if(!hintPath.length||hintKey!==keyOf(tubes))hintPath=findPath(tubes)||[];
+  if(!hintPath.length){snd('err');hintMsg='Pas d’issue trouvée d’ici : annule un coup ou ajoute une fiole.';render();return}
+  const tok=playTok,k=keyOf(tubes);
+  rewarded(()=>{if(tok!==playTok||k!==keyOf(tubes))return;sel=-1;hintMv=hintPath.shift();const n=tubes.map(t=>t.slice());pour(n,hintMv[0],hintMv[1]);hintKey=keyOf(n);
+    hintMsg='Verse la fiole dorée dans la fiole verte.';snd('coin');render()})}
+$('bHint').onclick=askHint;
 /* --- animation de versement --- */
 function animatePour(from,to,done){
   const vs=$('board').querySelectorAll('.vial'),f=vs[from],t=vs[to];if(!f||!t){done();return}
@@ -612,7 +661,7 @@ function animatePour(from,to,done){
 function flashFill(to){const v=$('board').querySelectorAll('.vial')[to];if(!v)return;const cs=v.querySelectorAll('.liq .cell');const c=cs[cs.length-1];if(c){c.style.animation='riseIn .3s ease-out'}}
 /* --- logique de jeu --- */
 let playTok=0;
-function cutAnim(){playTok++;animBusy=false}
+function cutAnim(){playTok++;animBusy=false;clearHint()}
 function tap(i){
   if(over||animBusy)return;
   if(sel<0){if(tubes[i].length){sel=i;snd('sel');render()}return}
@@ -621,7 +670,7 @@ function tap(i){
     const from=sel,to=i,tok=playTok;animBusy=true;
     animatePour(from,to,()=>{
       if(tok!==playTok)return;
-      hist.push({tubes:tubes.map(t=>t.slice())});pour(tubes,from,to);moves++;sel=-1;
+      clearHint();hist.push({tubes:tubes.map(t=>t.slice())});pour(tubes,from,to);moves++;sel=-1;
       try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}
       render();flashFill(to);animBusy=false;tutAfterPour();saveCur();check()})}
   else{snd('err');sel=tubes[i].length?i:-1;render()}}
@@ -632,7 +681,7 @@ function check(){
 let stuckLim=false;
 function stuckText(lim){stuckLim=lim;const m=$('mStuck');m.querySelector('h2').textContent=lim?'Plus de coups':'Fioles bloquées';
   const can=lim?!ctx.extra:!addedThisLevel,pub=save.noads?'':' <small>pub</small>';
-  $('stAdd').style.display=can?'':'none';$('stAdd').innerHTML=(lim?'5 coups de plus':'Ajouter une fiole')+pub;$('stUndo').innerHTML='Annuler un coup'+pub;
+  $('stAdd').style.display=can?'':'none';$('stAdd').innerHTML=(lim?'5 coups de plus':'Ajouter une fiole')+pub;$('stUndo').innerHTML='Annuler un coup'+(save.noads?'':' <small>'+(undoFree()?'gratuit':'pub')+'</small>');
   m.querySelector('p').textContent=lim?(can?'Tu as utilisé tous tes coups. Prends-en 5 de plus ou recommence.':'Tu as utilisé tous tes coups. Annule le dernier ou recommence.'):(can?'Plus aucun versement possible. Annule un coup ou ajoute une fiole.':'Plus aucun versement possible. Annule un coup ou recommence.')}
 function win(){
   if(ctx.kind==='daily'){dailyWin();return}
@@ -648,8 +697,10 @@ function win(){
 const _undo=undo;undo=function(){if(!hist.length)return;cutAnim();_undo();moves=Math.max(0,moves-1);over=false;saveCur();render()};
 const _addVial=addVial;addVial=function(){if(addedThisLevel)return;cutAnim();sel=-1;_addVial();saveCur()};
 const _reset=reset;reset=function(){cutAnim();moves=0;_reset();saveCur()};
-$('bUndo').onclick=()=>rewarded(undo);$('bReset').onclick=reset;
-$('stUndo').onclick=()=>{$('mStuck').classList.remove('on');rewarded(undo)};
+const undoFree=()=>save.noads||!ctx.fu;
+function askUndo(){if(!hist.length)return;if(undoFree()){ctx.fu=true;undo()}else rewarded(undo)}
+$('bUndo').onclick=askUndo;$('bReset').onclick=reset;
+$('stUndo').onclick=()=>{$('mStuck').classList.remove('on');askUndo()};
 $('stReset').onclick=()=>{$('mStuck').classList.remove('on');reset()};
 $('bAdd').onclick=()=>rewarded(addVial);
 $('stAdd').onclick=()=>{$('mStuck').classList.remove('on');rewarded(()=>{if(stuckLim){ctx.limit+=5;ctx.extra=true;over=false;saveCur();render()}else addVial()})};
@@ -663,7 +714,7 @@ function chapterBanner(){if(!bannerDue)return;if(ctx.kind!=='level'||save.level%
 function dcSave(){return save.dc&&save.dc.date===ds(new Date())?save.dc:null}
 function dcRows(info,me){const rows=info.rivals.map(r=>({n:r.n,m:r.m,me:false}));if(me!=null)rows.push({n:'Toi',m:me,me:true});rows.sort((a,b)=>a.m-b.m||(a.me?-1:1));return rows}
 function dcRender(me){const info=ctx.info||dailyBoard(ds(new Date()));const rows=dcRows(info,me);const L=$('dcList');L.innerHTML='';
-  (()=>{const top=rows.slice(0,5);const mi=rows.findIndex(r=>r.me);if(mi>=5)top.push(rows[mi]);return top.map(r=>[r,rows.indexOf(r)])})().forEach(([r,i])=>{const d=document.createElement('div');d.className='dcrow'+(r.me?' me':'');d.innerHTML='<span>'+(i+1)+'</span><span>'+r.n+'</span><span>'+r.m+' coups</span>';L.appendChild(d)});
+  (()=>{const top=rows.slice(0,3);const mi=rows.findIndex(r=>r.me);if(mi>=3)top.push(rows[mi]);return top.map(r=>[r,rows.indexOf(r)])})().forEach(([r,i])=>{const d=document.createElement('div');d.className='dcrow'+(r.me?' me':'');d.innerHTML='<span>'+(i+1)+'</span><span>'+r.n+'</span><span>'+r.m+' coups</span>';L.appendChild(d)});
   const rank=rows.findIndex(r=>r.me)+1;return rank}
 function dailyWin(){
   const t=ctx.date;let first=false;const prev=dcSave();
@@ -671,23 +722,41 @@ function dailyWin(){
   let reward=0;if(first){reward=60;save.ess+=reward}
   persist();const best=save.dc.best;const rank=dcRender(best);
   if(first&&rank<=3){save.ess+=20;reward+=20;persist()}
-  $('dcTxt').textContent='Réussi en '+moves+' coups. Ton meilleur : '+best+'. Rang '+rank+' sur 10.'+(reward?' +'+reward+' essences.':' Plus d’essences aujourd’hui, mais tu peux battre ton record.');
+  $('dcTxt').textContent='Réussi en '+moves+' coups'+(best<moves?', record '+best:'')+'. Rang '+rank+' sur 10.'+(reward?' +'+reward+' essences.':' Plus d’essences aujourd’hui, mais tu peux battre ton record.');
   snd('win');confetti(140);try{navigator.vibrate&&navigator.vibrate([30,50,60])}catch(e){}
   setTimeout(()=>{$('mDCM').classList.add('on');render()},900)}
-(function(){const m=document.createElement('div');m.className='modal';m.id='mDCM';m.innerHTML='<div class="card"><h2>Défi du jour</h2><p id="dcTxt"></p><div id="dcList"></div><button class="btn" id="dcAgain">Rejouer</button><button class="btn alt" id="dcMenu">Menu</button></div>';document.body.appendChild(m)})();
+(function(){const m=document.createElement('div');m.className='modal';m.id='mDCM';m.innerHTML='<div class="card"><h2>Défi du jour</h2><p id="dcTxt"></p><div id="dcList"></div><p class="dcNote">Rivaux fictifs. Tes amis, eux, ont le même plateau que toi.</p><button class="btn" id="dcShare">Défier un ami</button><button class="btn alt" id="dcAgain">Rejouer</button><button class="btn alt" id="dcMenu">Menu</button></div>';document.body.appendChild(m)})();
 /* l'élément #mDC existe déjà : le bouton du menu. La modale utilise #mDCM. */
 Object.defineProperty(window,'__x',{value:0});
 function dcOpenModal(){}
 const _dailyWin=dailyWin;
 dailyWin=function(){_dailyWin()};
 document.getElementById('dcAgain').onclick=()=>{$('mDCM').classList.remove('on');reset()};
+document.getElementById('dcShare').onclick=async()=>{const b=$('dcShare'),d=dcSave();if(!d)return;
+  const url='https://norbeo.github.io/Vialhollow/',text='Vialhollow, défi du '+d.date.split('-').reverse().slice(0,2).join('/')+' : réussi en '+d.best+' coups. Tu fais mieux ?';
+  try{if(navigator.share){await navigator.share({text,url});return}await navigator.clipboard.writeText(text+' '+url);b.textContent='Message copié'}catch(e){if(e&&e.name==='AbortError')return;b.textContent='Partage impossible'}
+  setTimeout(()=>b.textContent='Défier un ami',2000)};
 document.getElementById('dcMenu').onclick=()=>{$('mDCM').classList.remove('on');showMenu('main')};
 function dcRefresh(){const d=dcSave();$('mDCV').textContent=d?'fait : '+d.best:'+60'}
 /* --- menu : son, défi --- */
 function sndRefresh(){$('mSndV').textContent=save.snd===false?'non':'oui'}
 $('mSnd').onclick=()=>{save.snd=save.snd===false?true:false;persist();sndRefresh();if(save.snd!==false){ac();snd('coin')}};
+function musRefresh(){$('mMusV').textContent=save.mus===false?'non':'oui'}
+$('mMus').onclick=()=>{save.mus=save.mus===false;persist();musRefresh();if(save.mus)musStart();else musStop()};
 $('mDC').onclick=()=>{startDaily()};
-const _menuRefresh=menuRefresh;menuRefresh=function(){_menuRefresh();dcRefresh();sndRefresh()};
+/* le plateau se recalcule quand sa taille change (rotation, polices chargées, barre du navigateur) */
+(function(){let w=0,h=0;const b=$('board');new ResizeObserver(()=>{if(Math.abs(b.clientWidth-w)<2&&Math.abs(b.clientHeight-h)<2)return;w=b.clientWidth;h=b.clientHeight;if(!animBusy)requestAnimationFrame(()=>{if(!animBusy)render()})}).observe(b)})();
+/* --- installation --- */
+let instEv=null;const standalone=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hosted=location.hostname.endsWith('github.io')||location.hostname==='localhost';
+if(hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('mInst').hidden=false});
+addEventListener('appinstalled',()=>{$('mInst').hidden=true;instEv=null});
+if(hosted&&isIOS&&!standalone)$('mInst').hidden=false;
+(function(){const m=document.createElement('div');m.className='modal';m.id='mIos';m.innerHTML='<div class="card"><h2>Installer</h2><p>Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».</p><button class="btn" id="iosOk">Compris</button></div>';document.body.appendChild(m);$('iosOk').onclick=()=>m.classList.remove('on')})();
+$('mInst').onclick=async()=>{if(instEv){instEv.prompt();await instEv.userChoice;instEv=null;$('mInst').hidden=true}else $('mIos').classList.add('on')};
+const _menuRefresh=menuRefresh;menuRefresh=function(){_menuRefresh();dcRefresh();sndRefresh();musRefresh()};
 buildDiff=function(){const L=$('diffList');L.innerHTML='';
   Object.keys(MODES).forEach(k=>{const m=MODES[k];const lv=k===save.mode?save.level:((save.prog||{})[k]||1);
     const nc=m.col(lv);const b=document.createElement('button');b.className='dcard';
@@ -873,6 +942,19 @@ nav img{width:34px;height:34px}
 #splash .sMsg{font:700 20px Cinzel,serif;color:#ffe2a0;text-shadow:0 2px 6px #000}
 #splash .sTip{font:500 17px/1.3 Alegreya,serif;color:#f6ead0;text-shadow:0 2px 4px #000}
 .cell.fog{font:700 16px Cinzel,serif}
+header{gap:6px}.ban{flex:1;width:auto;max-width:236px;min-width:0}.ess{flex:none}
+#bMenu{flex:none;width:56px;height:66px;border:0;padding:0;background:url(img/k_slot.png) center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 14px/1 Alegreya,serif;color:#f6e8c8;text-shadow:0 2px 3px #000}
+#bMenu img{width:28px;height:28px}#bMenu:active{filter:brightness(1.25)}
+nav img{object-fit:contain}
+.mrow{gap:6px!important}.mrow .btn{flex-direction:column;gap:1px;font:700 15px/1.1 Alegreya,serif;text-transform:none;letter-spacing:0;padding:8px 10px}.mrow .btn small{margin:0!important}
+#mInst{align-self:center;margin-top:6px;border:0;background:none;color:#ffd78a;font:700 17px Alegreya,serif;text-decoration:underline;padding:8px 14px;text-shadow:0 2px 4px #000}
+.card .dcNote{font-size:16px;margin:0 0 4px}
+.vial.hA{filter:drop-shadow(0 0 6px #ffc65a) drop-shadow(0 0 12px #ff9a3c);animation:hp 1s ease-in-out infinite}
+.vial.hB{filter:drop-shadow(0 0 6px #6dffc0) drop-shadow(0 0 12px #1fd18a);animation:hp 1s ease-in-out infinite .5s}
+@keyframes hp{50%{transform:translateY(-7px)}}
+#menu .mcol{margin:auto}.mlogo{width:auto;max-width:min(300px,100%);height:min(300px,34vh)}
+@media(max-height:720px){.mcol{padding:6px 24px;gap:2px}.mlogo{height:27vh;margin:0}#menu .btn{min-height:52px;padding-top:6px;padding-bottom:6px;margin-top:3px}.mess{margin-top:3px}#mInst{margin-top:0;padding:4px 14px}#mDCM .card{padding-top:54px;padding-bottom:40px}#mDCM .btn{margin-top:4px;min-height:54px}}
+.dcrow{white-space:nowrap;grid-template-columns:20px 1fr auto!important;gap:6px!important;font-size:16px!important;padding:6px!important}#mDCM .card p{margin-bottom:6px}
 .ad{font-size:14px;letter-spacing:.02em;text-transform:none}
 .ban h1,.ban .sub{width:80%;text-align:center}
 .shopTop h2{flex:1;text-align:left!important}
@@ -884,7 +966,7 @@ nav img{width:34px;height:34px}
 .dcard{padding:20px 38px 18px}
 .fit-wrap{white-space:normal!important;line-height:1.1}
 .skins{grid-template-columns:repeat(2,1fr)!important}.skin{padding:16px 10px!important}
-@media(max-width:340px){.mrow{flex-direction:column;gap:0}}
+
 </style>
 <script id="fit">
 /* Réduit automatiquement un texte qui dépasse de son cadre (jamais sous 14 px) puis le passe sur 2 lignes. */
