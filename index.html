@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:#0f0b14 url(img/bg_board.jpg) center/cover no-repeat;color:var(--bone);font-family:var(--body);overflow:hidden;user-select:none}
-body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,6,14,.55),rgba(10,6,14,.25) 40%,rgba(10,6,14,.7));pointer-events:none}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,6,14,.3),rgba(10,6,14,.04) 35%,rgba(10,6,14,.08) 65%,rgba(10,6,14,.4));pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #app{position:relative;height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 12px)}
@@ -40,6 +40,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 </head>
 <body>
 <div id="splash"><img class="sBg" src="img/load.jpg" alt=""><img class="sLogo" src="img/logo_t.png" alt="Vialhollow"><div class="sLow"><div class="sMsg" id="sMsg">Chargement…</div><div class="sBar"><i id="sFill"></i></div><div class="sTip" id="sTip"></div></div></div>
+<div id="scene"></div>
 <div id="menu"><div class="mcol" id="mMain">
  <img class="mlogo" src="img/logo_t.png" alt="Vialhollow">
  <button class="btn" id="mPlay">Jouer</button>
@@ -509,7 +510,7 @@ $('bMenu').onclick=()=>showMenu('main');
 
 (function(){
 var sp=document.getElementById("splash");if(!sp)return;
-var files="bg_board.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png orbe.png cork.png".split(" ");
+var files="bg_board.jpg bg_menu.jpg room_comptoir.jpg room_etageres.jpg room_cave.jpg room_atelier.jpg room_vitrail.jpg room_grimoire.jpg vial_verre.png k_title.png k_btn.png k_btn2.png k_panel.png k_tab.png k_pill.png k_slot.png logo_t.png ico_undo.png ico_add.png ico_reset.png ico_shop.png ico_ess.png ico_coin.png orbe.png cork.png".split(" ");
 for(var i=0;i<16;i++)files.push("liq"+i+".jpg");
 for(var j=0;j<16;j++)files.push("sym"+j+".png");
 var tips=["Verse une fiole dans une autre de même couleur.","Une fiole vide est toujours ta meilleure alliée.","La brume cache les couleurs : retiens bien chaque fiole.","Les essences restaurent l’échoppe, pièce après pièce.","Pas d’issue ? Annule un coup ou ajoute une fiole."];
@@ -610,19 +611,24 @@ function newLevel(){
   if(c&&c.l===l&&Array.isArray(c.t)&&Array.isArray(c.s)){
     tubes=c.t.map(t=>t.slice());start=c.s.map(t=>t.slice());fog=c.f||[];moves=c.m||0;addedThisLevel=!!c.a;hist=c.h||[];ctx.limit=c.k||0;ctx.extra=!!c.x;ctx.fu=!!c.u;
     if(isSolved(tubes)||!hasMove(tubes)||(ctx.limit&&moves>=ctx.limit))reset();
-    render();tutStart();return}
+    render();sceneBg();tutStart();return}
   /* on ne garde qu'un plateau dont on connaît une solution complète */
   let sol=null;for(let k=0;k<6&&!sol;k++){tubes=ty==='one'?genOne(l):genLevel(l);sol=findPath(tubes)}
   start=tubes.map(t=>t.slice());hist=[];addedThisLevel=false;moves=0;
   fog=[];const filled=tubes.map((t,i)=>t.length?i:-1).filter(i=>i>=0);shuffle(filled);
   const fc=ty==='boss'?filled.length-1:fogCount(l);for(let k=0;k<fc&&k<filled.length;k++)fog.push(filled[k]);
   if(ty==='moves'||ty==='boss'){const base=sol?sol.length:colorsFor(l)*5;ctx.limit=Math.ceil(base*(ty==='boss'?1.45:1.28))+2}
-  saveCur();render();bannerDue=true;chapterBanner();tutStart()}
+  saveCur();render();sceneBg();bannerDue=true;chapterBanner();tutStart()}
 let bannerDue=false;
+/* un décor par chapitre ; le défi du jour en change chaque jour */
+let bgCur='';
+function sceneBg(){const n=ctx.kind==='daily'?+ctx.date.slice(-2)%12+1:(chapOf(save.level)-1)%12+1,f=k=>'img/'+(k===1?'bg_board':'ch'+k)+'.jpg',u=f(n);
+  if(ctx.kind!=='daily'&&save.level%10>=8)new Image().src=f(n%12+1);
+  if(u===bgCur)return;bgCur=u;const im=new Image();im.onload=()=>{if(bgCur!==u)return;const d=$('scene');const e=document.createElement('div');e.style.backgroundImage='url('+u+')';d.appendChild(e);setTimeout(()=>{while(d.firstChild!==e)d.firstChild.remove()},900)};im.onerror=()=>{if(bgCur===u)bgCur=''};im.src=u}
 function startDaily(){
   const d=dailyBoard(ds(new Date()));ctx={kind:'daily',type:null,limit:0,info:d,date:ds(new Date())};
   tubes=d.tubes.map(t=>t.slice());start=tubes.map(t=>t.slice());fog=d.fog.slice();hist=[];sel=-1;addedThisLevel=false;over=false;moves=0;
-  cutAnim();$('menu').classList.add('off');render()}
+  cutAnim();$('menu').classList.add('off');render();sceneBg()}
 /* --- rendu : légendes --- */
 const _render=render;
 render=function(){_render();
@@ -875,8 +881,8 @@ nav button:active{filter:brightness(1.25);background:url(img/k_slot.png) center/
 .cell .sym{position:absolute;left:0;right:0;z-index:3;pointer-events:none;background:center/auto 66% no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
 </style>
 <style id="menucss">
-#menu{position:fixed;inset:0;z-index:50;background:#120b17 url(img/bg_board.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:auto}
-#menu::before{content:"";position:fixed;inset:0;background:linear-gradient(rgba(10,6,14,.55),rgba(10,6,14,.82));pointer-events:none}
+#menu{position:fixed;inset:0;z-index:50;background:#120b17 url(img/bg_menu.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:auto}
+#menu::before{content:"";position:fixed;inset:0;background:linear-gradient(rgba(10,6,14,.05),rgba(10,6,14,.2) 45%,rgba(10,6,14,.45));pointer-events:none}
 #menu.off{display:none}
 .modal{z-index:60!important}
 .mcol{position:relative;width:100%;max-width:360px;padding:18px 24px;display:flex;flex-direction:column;gap:6px}
@@ -992,6 +998,7 @@ nav img{object-fit:contain}
 .dcrow{white-space:nowrap;grid-template-columns:20px 1fr auto!important;gap:6px!important;font-size:16px!important;padding:6px!important}#mDCM .card p{margin-bottom:6px}
 body.tuto nav{visibility:hidden}
 @media(max-width:350px){.card,.shopCard{padding-left:36px!important;padding-right:36px!important}.card .btn{padding-left:24px;padding-right:24px}.prod{padding:20px 24px!important}#chapDots{gap:4px}#chapDots i{width:11px;height:11px}.tabs button{padding-left:8px!important;padding-right:8px!important}}
+#scene,#scene div{position:fixed;inset:0;z-index:-1;pointer-events:none}#scene div{background:center/cover no-repeat;animation:scin .8s ease-out}@keyframes scin{from{opacity:0}}
 .mplay{font:700 16px Cinzel,serif;color:#ffe2a0;text-align:center;margin:2px 0 4px;text-shadow:0 2px 4px #000}
 #mDailyB:disabled{opacity:.6}
 .liq::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.04) 22%,rgba(255,255,255,.3) 31%,rgba(255,255,255,.06) 42%,rgba(0,0,0,.02) 68%,rgba(0,0,0,.36))}
